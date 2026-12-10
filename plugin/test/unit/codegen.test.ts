@@ -59,6 +59,16 @@ describe('generateCode', () => {
       expect(code).toContain('/*#__PURE__*/');
     });
 
+    it('starts the outer viewBox at 0,0, because the symbol keeps the source viewBox', () => {
+      const code = generateCode(ctx({ viewBox: '0 -960 960 960', width: null, height: null }));
+      expect(code).toContain('createSvg("0 0 960 960"');
+    });
+
+    it('starts the outer viewBox at 0,0 for embedded sprites', () => {
+      const code = generateCode(ctx({ viewBox: '-2 -2 28 28', isEmbedded: true }));
+      expect(code).toContain('createSvg("0 0 28 28"');
+    });
+
     it('handles null viewBox/dimensions', () => {
       const code = generateCode(ctx({ viewBox: null, width: null, height: null }));
 
