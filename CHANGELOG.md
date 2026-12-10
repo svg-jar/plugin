@@ -1,5 +1,21 @@
 # Changelog
 
+## Release (2026-12-10)
+
+* @svg-jar/plugin 1.2.0 (minor)
+
+#### :rocket: Enhancement
+* `@svg-jar/plugin`
+  * [#25](https://github.com/svg-jar/plugin/pull/25) Add relativeUrls option for sprite URLs in library builds ([@NullVoxPopuli](https://github.com/NullVoxPopuli))
+
+#### :bug: Bug Fix
+* `@svg-jar/plugin`
+  * [#27](https://github.com/svg-jar/plugin/pull/27) Sprite mode: start the outer viewBox at 0,0 ([@NullVoxPopuli-ai-agent](https://github.com/NullVoxPopuli-ai-agent))
+
+#### Committers: 2
+- @NullVoxPopuli's reduced-access machine account for AI usage ([@NullVoxPopuli-ai-agent](https://github.com/NullVoxPopuli-ai-agent))
+- [@NullVoxPopuli](https://github.com/NullVoxPopuli)
+
 ## Release (2026-10-27)
 
 * @svg-jar/plugin 1.1.0 (minor)
