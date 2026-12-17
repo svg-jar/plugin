@@ -44,6 +44,22 @@ describe('SpriteRegistry', () => {
       expect(registry.getSprite('sprite')).toHaveLength(1);
       expect(registry.getSprite('nav')).toHaveLength(1);
     });
+
+    it('registers a symbol once per sprite', () => {
+      registry.addSymbol('sprite', makeSymbol('a1', ICON_A));
+      registry.addSymbol('sprite', makeSymbol('a1', ICON_A));
+      registry.addSymbol('nav', makeSymbol('a1', ICON_A));
+
+      expect(registry.getSprite('sprite')).toHaveLength(1);
+      expect(registry.getSprite('nav')).toHaveLength(1);
+    });
+
+    it('keeps symbols with the same ID and different content', () => {
+      registry.addSymbol('sprite', makeSymbol('a1', ICON_A));
+      registry.addSymbol('sprite', makeSymbol('a1', ICON_B));
+
+      expect(registry.getSprite('sprite')).toHaveLength(2);
+    });
   });
 
   describe('getSpriteNames', () => {
