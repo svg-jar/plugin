@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import type { UnpluginBuildContext, UnpluginContext } from 'unplugin';
-import { isSvgId, isDtsImporter, makeSvgDtsId, parseSvgId } from '../core/query.ts';
+import { isSvgId, isDtsImporter, makeSvgDtsId, parseSvgId, type SvgDtsKind } from '../core/query.ts';
 
 /**
  * Creates the `resolveId` hook function.
@@ -32,7 +32,7 @@ export function createResolveIdHook(): (
     // resolve imports from virtual `.d.ts` twins) resolve to a virtual
     // declaration module instead of the component module, so the emitted
     // `.d.ts` bundle gets type declarations rather than runtime JS.
-    const dtsKind = isDtsImporter(importer) ? (parseSvgId(id).mode === 'file' ? 'file' : 'component') : null;
+    const dtsKind = isDtsImporter(importer) ? getDtsKind(id) : null;
 
     // Relative or absolute paths - resolve and re-append query.
     if (filePath.startsWith('.') || filePath.startsWith('/')) {
@@ -50,6 +50,14 @@ export function createResolveIdHook(): (
 
     return null;
   };
+}
+
+/**
+ * Returns the kind of declaration module for an SVG import.
+ */
+function getDtsKind(id: string): SvgDtsKind {
+  const { mode, target } = parseSvgId(id);
+  return mode === 'file' ? 'file' : (target ?? 'component');
 }
 
 /**

@@ -170,6 +170,15 @@ describe('makeSvgDtsId / parseSvgDtsId', () => {
     expect(parseSvgDtsId(id)).toBe('component');
   });
 
+  it('round-trips a declaration module ID for each target', () => {
+    for (const target of TARGETS) {
+      const id = makeSvgDtsId('/project/icon.svg', target);
+
+      expect(id).toBe(`/project/icon.svg.svg-jar-${target}.d.ts`);
+      expect(parseSvgDtsId(id)).toBe(target);
+    }
+  });
+
   it('round-trips a file declaration module ID', () => {
     const id = makeSvgDtsId('/project/icon.svg', 'file');
 
@@ -186,5 +195,6 @@ describe('makeSvgDtsId / parseSvgDtsId', () => {
     expect(parseSvgDtsId('/project/icon.svg')).toBeNull();
     expect(parseSvgDtsId('/project/icon.svg?file')).toBeNull();
     expect(parseSvgDtsId('/project/src/index.d.ts')).toBeNull();
+    expect(parseSvgDtsId('/project/icon.svg.svg-jar-other.d.ts')).toBeNull();
   });
 });

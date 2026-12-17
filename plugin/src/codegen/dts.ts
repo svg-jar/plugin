@@ -58,8 +58,11 @@ const FILE_DTS = [`declare const url: string;`, `export default url;`].join('\n'
  * an SVG import from a `.d.ts` module.
  *
  * @param target Framework target from plugin options.
- * @param kind   `'component'` for sprite/inline imports, `'file'` for `?file`.
+ * @param kind   `'component'` for sprite/inline imports, `'file'` for `?file`,
+ *               or the target of a `?target=<target>` import.
  */
 export function generateDts(target: SvgJarTarget, kind: SvgDtsKind): string {
-  return kind === 'file' ? FILE_DTS : COMPONENT_DTS[target];
+  if (kind === 'file') return FILE_DTS;
+
+  return COMPONENT_DTS[kind === 'component' ? target : kind];
 }
