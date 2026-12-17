@@ -1,3 +1,6 @@
+import { RUNTIME_PATHS } from './constants.ts';
+import type { SvgJarTarget } from './options.ts';
+
 /**
  * Import mode determined by the query string on an SVG import.
  *
@@ -31,6 +34,29 @@ export interface ParsedSvgId {
    * - `undefined` - use the global `currentColor` option
    */
   currentColor: boolean | undefined;
+
+  /** Per-SVG target from `?target=<target>`, or `undefined` to use the global `target` option. */
+  target: SvgJarTarget | undefined;
+}
+
+function isTarget(value: string): value is SvgJarTarget {
+  return Object.hasOwn(RUNTIME_PATHS, value);
+}
+
+/**
+ * Returns the `?target=<target>` value, or `undefined` when there is none.
+ * Throws when the value is not a supported target.
+ */
+function parseTarget(params: URLSearchParams, id: string): SvgJarTarget | undefined {
+  const target = params.get('target');
+  if (target === null) return undefined;
+
+  if (!isTarget(target)) {
+    const targets = Object.keys(RUNTIME_PATHS).join(', ');
+    throw new Error(`Unknown target "${target}" in "${id}". Use one of: ${targets}.`);
+  }
+
+  return target;
 }
 
 /**
@@ -53,6 +79,10 @@ export interface ParsedSvgId {
  * @example
  *   parseSvgId('/project/icon.svg?unsafe-inline&skip-current-color')
  *   // → { filePath: '/project/icon.svg', mode: 'inline', spriteName: undefined, currentColor: false }
+ *
+ * @example
+ *   parseSvgId('/project/icon.svg?target=dom')
+ *   // → { filePath: '/project/icon.svg', mode: 'sprite', spriteName: undefined, currentColor: undefined, target: 'dom' }
  */
 export function parseSvgId(id: string): ParsedSvgId {
   const queryIndex = id.indexOf('?');
@@ -80,7 +110,7 @@ export function parseSvgId(id: string): ParsedSvgId {
     currentColor = false;
   }
 
-  return { filePath, mode, spriteName, currentColor };
+  return { filePath, mode, spriteName, currentColor, target: parseTarget(params, id) };
 }
 
 /**

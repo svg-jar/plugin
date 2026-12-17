@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { parseSvgId, isSvgId, isDtsImporter, makeSvgDtsId, parseSvgDtsId } from '../../src/core/query.ts';
+import type { SvgJarTarget } from '../../src/core/options.ts';
+
+const TARGETS: SvgJarTarget[] = ['dom', 'ember', 'react', 'preact', 'vue', 'solid', 'web-component'];
 
 describe('parseSvgId', () => {
   describe('import mode', () => {
@@ -63,7 +66,38 @@ describe('parseSvgId', () => {
     });
   });
 
+  describe('target override', () => {
+    it('returns undefined when no ?target query', () => {
+      const result = parseSvgId('/project/icon.svg');
+
+      expect(result.target).toBeUndefined();
+    });
+
+    it('parses ?target with each supported target', () => {
+      for (const target of TARGETS) {
+        expect(parseSvgId(`/project/icon.svg?target=${target}`).target).toBe(target);
+      }
+    });
+
+    it('throws for an unknown target', () => {
+      expect(() => parseSvgId('/project/icon.svg?target=svelte')).toThrow(
+        'Unknown target "svelte" in "/project/icon.svg?target=svelte". Use one of: dom, ember, react, preact, vue, solid, web-component.',
+      );
+    });
+
+    it('throws for an empty target', () => {
+      expect(() => parseSvgId('/project/icon.svg?target')).toThrow('Unknown target ""');
+    });
+  });
+
   describe('combined query strings', () => {
+    it('handles ?unsafe-inline&target=dom', () => {
+      const result = parseSvgId('/project/icon.svg?unsafe-inline&target=dom');
+
+      expect(result.mode).toBe('inline');
+      expect(result.target).toBe('dom');
+    });
+
     it('handles ?sprite=nav&current-color', () => {
       const result = parseSvgId('/project/icon.svg?sprite=nav&current-color');
 

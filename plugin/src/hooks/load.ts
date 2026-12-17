@@ -154,6 +154,7 @@ export function createLoadHook(
       mode: parsed.mode,
       spriteName,
       currentColor: parsed.currentColor,
+      target: parsed.target,
       data,
       rootAttrs,
       svgMarkup,

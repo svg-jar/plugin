@@ -38,6 +38,20 @@ declare module '*.svg?unsafe-inline' {
   export default Component;
 }
 
+declare module '*.svg?target=dom' {
+  import type { SvgComponent } from '@svg-jar/plugin/types/dom';
+
+  const Component: SvgComponent;
+  export default Component;
+}
+
+declare module '*.svg?target=web-component' {
+  import type { SvgComponent } from '@svg-jar/plugin/types/web-component';
+
+  const Component: SvgComponent;
+  export default Component;
+}
+
 declare module '*.svg?file' {
   const url: string;
   export default url;
