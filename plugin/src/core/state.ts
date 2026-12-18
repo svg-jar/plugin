@@ -73,11 +73,13 @@ export class PluginState {
   /**
    * Resets all mutable state. Called on `buildStart` to ensure a clean
    * slate between builds (e.g. when running in watch mode).
+   *
+   * `declarations` is kept: a cached rebuild loads declaration IDs without
+   * calling `resolveId` again, and each entry depends only on its ID.
    */
   reset(): void {
     this.sprites.reset();
     this.modules.clear();
     this.fileAssets.clear();
-    this.declarations.clear();
   }
 }

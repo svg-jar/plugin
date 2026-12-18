@@ -7,6 +7,7 @@ import { SvgJarPlugin } from '../../src/index.ts';
 const FIXTURES_DIR = path.join(import.meta.dirname, '..', '_fixtures');
 const ENTRY = path.join(FIXTURES_DIR, 'entry.js');
 const ENTRY_EMBEDDED_REFS = path.join(FIXTURES_DIR, 'entry-embedded-refs.js');
+const ENTRY_DECLARATION = path.join(FIXTURES_DIR, 'entry-declaration.d.ts');
 
 /** Non-JS file extensions that should be treated as binary assets. */
 const ASSET_EXTS = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.avif', '.ico'];
@@ -320,6 +321,20 @@ describe('Rollup integration', () => {
         expect(navSprite!.source).not.toContain('fill="blue"');
         expect(navSprite!.source).not.toContain('fill="green"');
       }
+    });
+  });
+  describe('declaration modules', () => {
+    // Rollup only parses JS, so replace the declaration code once it has loaded.
+    const declarationToJs: Plugin = {
+      name: 'test-declaration-to-js',
+      transform: (_code, id) => (/svg-jar-[a-z-]+\.d\.ts$/.test(id) ? 'export default 1;' : null),
+    };
+
+    it('loads a declaration module on a cached rebuild, where resolveId is skipped', async () => {
+      const plugins = [SvgJarPlugin.rollup({ target: 'dom' }), declarationToJs];
+      const first = await rollup({ input: ENTRY_DECLARATION, plugins });
+
+      await expect(rollup({ input: ENTRY_DECLARATION, plugins, cache: first.cache })).resolves.toBeDefined();
     });
   });
 });
