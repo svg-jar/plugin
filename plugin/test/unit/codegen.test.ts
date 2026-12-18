@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { generateCode } from '../../src/codegen/index.ts';
-import { makePlaceholder } from '../../src/core/constants.ts';
+import { makePlaceholder } from '../../src/core/placeholder.ts';
 import type { CodegenContext } from '../../src/codegen/types.ts';
 
 const BASE_CTX: CodegenContext = {

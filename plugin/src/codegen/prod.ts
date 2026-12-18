@@ -1,5 +1,6 @@
-import type { SvgJarTarget } from '../core/types.ts';
-import { makePlaceholder, makeRuntimePath } from '../core/constants.ts';
+import type { SvgJarTarget } from '../core/options.ts';
+import { makePlaceholder } from '../core/placeholder.ts';
+import { makeRuntimePath } from './runtime-path.ts';
 import { outerViewBox } from './view-box.ts';
 
 /**

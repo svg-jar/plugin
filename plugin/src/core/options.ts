@@ -1,6 +1,31 @@
 import type { Config as SvgoConfig } from 'svgo';
-import { DEFAULT_ROOT_ATTRIBUTES } from './constants.ts';
-import type { SvgJarTarget } from './types.ts';
+
+/** Supported framework targets. `SvgJarTarget` is derived from this list. */
+export const RUNTIME_TARGETS = ['dom', 'ember', 'react', 'preact', 'vue', 'solid', 'web-component'] as const;
+
+/** Supported framework targets for component generation. */
+export type SvgJarTarget = (typeof RUNTIME_TARGETS)[number];
+
+/**
+ * Root `<svg>` attributes passed to the rendered `<svg>` by default.
+ * These are presentation attributes that the children of the root inherit.
+ */
+const DEFAULT_ROOT_ATTRIBUTES: readonly string[] = [
+  'fill',
+  'fill-opacity',
+  'fill-rule',
+  'stroke',
+  'stroke-width',
+  'stroke-linecap',
+  'stroke-linejoin',
+  'stroke-miterlimit',
+  'stroke-dasharray',
+  'stroke-dashoffset',
+  'stroke-opacity',
+  'clip-rule',
+  'opacity',
+  'color',
+];
 
 /**
  * Plugin options for @svg-jar/plugin.

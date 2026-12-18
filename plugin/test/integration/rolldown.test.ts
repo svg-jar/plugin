@@ -2,7 +2,7 @@ import path from 'node:path';
 import { rolldown, type RolldownOutput } from 'rolldown';
 import { describe, it, expect, beforeAll } from 'vitest';
 import { SvgJarPlugin } from '../../src/index.ts';
-import { PLACEHOLDER_RE } from '../../src/core/constants.ts';
+import { PLACEHOLDER_RE } from '../../src/core/placeholder.ts';
 
 const FIXTURES_DIR = path.join(import.meta.dirname, '..', '_fixtures');
 const ENTRY = path.join(FIXTURES_DIR, 'entry.js');

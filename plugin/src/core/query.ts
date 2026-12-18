@@ -1,6 +1,4 @@
-import { RUNTIME_TARGETS } from './constants.ts';
-import type { ResolvedOptions } from './options.ts';
-import type { SvgJarTarget } from './types.ts';
+import { RUNTIME_TARGETS, type ResolvedOptions, type SvgJarTarget } from './options.ts';
 
 /**
  * Import mode determined by the query string on an SVG import.
@@ -56,6 +54,13 @@ function parseTarget(params: URLSearchParams, id: string): SvgJarTarget | undefi
 
   return target;
 }
+
+/**
+ * Matches every module ID that `parseModuleId` accepts: a `.svg` file with
+ * or without a query string. Used as the hook filter so bundlers can skip
+ * calling the hooks for other modules.
+ */
+export const SVG_ID_FILTER: RegExp = /\.svg(?:\?|$)/;
 
 /**
  * Parses a module ID (file path + query string) into an SVG import, using

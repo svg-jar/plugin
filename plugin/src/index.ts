@@ -1,8 +1,8 @@
 import { createUnplugin, type UnpluginInstance } from 'unplugin';
 import { resolveOptions, type SvgJarOptions } from './core/options.ts';
 import { PluginState } from './core/state.ts';
-import { SVG_DTS_ID_FILTER, SVG_ID_FILTER } from './core/constants.ts';
-import { createResolveIdHook } from './hooks/resolve-id.ts';
+import { SVG_ID_FILTER } from './core/query.ts';
+import { createResolveIdHook, SVG_DTS_ID_FILTER } from './hooks/resolve-id.ts';
 import { createLoadHook } from './hooks/load.ts';
 import { createTransformHook } from './hooks/transform.ts';
 import { createRenderChunkHook } from './hooks/render-chunk.ts';
@@ -83,6 +83,5 @@ export const SvgJarPlugin: UnpluginInstance<SvgJarOptions | undefined, false> = 
   };
 });
 
-export type { SvgJarTarget } from './core/types.ts';
-export type { SvgJarOptions } from './core/options.ts';
+export type { SvgJarOptions, SvgJarTarget } from './core/options.ts';
 export { baselineSvgoConfig } from './svg/optimize.ts';

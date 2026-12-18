@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { parseModuleId, type SvgImport } from '../../src/core/query.ts';
-import { RUNTIME_TARGETS, SVG_ID_FILTER } from '../../src/core/constants.ts';
-import { resolveOptions } from '../../src/core/options.ts';
+import { parseModuleId, SVG_ID_FILTER, type SvgImport } from '../../src/core/query.ts';
+import { resolveOptions, RUNTIME_TARGETS } from '../../src/core/options.ts';
 
 const options = resolveOptions();
 

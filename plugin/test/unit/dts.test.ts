@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { generateDts } from '../../src/codegen/dts.ts';
 import packageJson from '../../package.json' with { type: 'json' };
-import { RUNTIME_TARGETS } from '../../src/core/constants.ts';
+import { RUNTIME_TARGETS } from '../../src/core/options.ts';
 
 describe('generateDts', () => {
   it('generates a URL string declaration for file mode regardless of target', () => {

@@ -1,9 +1,6 @@
 import type { LosslessEntry } from '@eksml/xml/lossless';
 import type { SvgImportMode } from './query.ts';
-import type { RUNTIME_TARGETS } from './constants.ts';
-
-/** Supported framework targets for component generation. */
-export type SvgJarTarget = (typeof RUNTIME_TARGETS)[number];
+import type { SvgJarTarget } from './options.ts';
 
 /**
  * Parsed SVG metadata extracted from the root `<svg>` element.

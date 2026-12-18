@@ -5,6 +5,13 @@ import { parseModuleId, type SvgImport } from '../core/query.ts';
 import { generateDts } from '../codegen/dts.ts';
 
 /**
+ * Matches the virtual declaration module IDs that {@link resolveDeclaration}
+ * creates (`<root>/svg-jar-<target>.d.ts` or `<root>/svg-jar-file.d.ts`).
+ * Used as part of the `load` hook filter.
+ */
+export const SVG_DTS_ID_FILTER: RegExp = /svg-jar-[a-z-]+\.d\.ts$/;
+
+/**
  * Creates the `resolveId` hook function.
  *
  * Intercepts `.svg` imports and resolves them. For relative/absolute imports,
