@@ -1,4 +1,4 @@
-import type { SvgJarTarget } from '../core/options.ts';
+import type { SvgJarTarget } from '../core/types.ts';
 import type { SvgImportMode } from '../core/query.ts';
 
 /**

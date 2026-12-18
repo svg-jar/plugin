@@ -1,5 +1,6 @@
-import { RUNTIME_PATHS, SVG_DTS_SUFFIX } from './constants.ts';
-import type { ResolvedOptions, SvgJarTarget } from './options.ts';
+import { RUNTIME_TARGETS, SVG_DTS_SUFFIX } from './constants.ts';
+import type { ResolvedOptions } from './options.ts';
+import type { SvgJarTarget } from './types.ts';
 
 /**
  * Import mode determined by the query string on an SVG import.
@@ -37,7 +38,7 @@ export interface SvgImport {
 }
 
 function isTarget(value: string): value is SvgJarTarget {
-  return Object.hasOwn(RUNTIME_PATHS, value);
+  return RUNTIME_TARGETS.some((target) => target === value);
 }
 
 /**
@@ -49,7 +50,7 @@ function parseTarget(params: URLSearchParams, id: string): SvgJarTarget | undefi
   if (target === null) return undefined;
 
   if (!isTarget(target)) {
-    const targets = Object.keys(RUNTIME_PATHS).join(', ');
+    const targets = RUNTIME_TARGETS.join(', ');
     throw new Error(`Unknown target "${target}" in "${id}". Use one of: ${targets}.`);
   }
 

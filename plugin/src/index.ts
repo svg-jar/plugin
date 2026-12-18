@@ -83,5 +83,6 @@ export const SvgJarPlugin: UnpluginInstance<SvgJarOptions | undefined, false> = 
   };
 });
 
-export type { SvgJarOptions, SvgJarTarget } from './core/options.ts';
+export type { SvgJarTarget } from './core/types.ts';
+export type { SvgJarOptions } from './core/options.ts';
 export { baselineSvgoConfig } from './svg/optimize.ts';

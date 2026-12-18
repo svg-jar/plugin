@@ -1,5 +1,16 @@
 import { describe, it, expect } from 'vitest';
-import { makePlaceholder, PLACEHOLDER_RE } from '../../src/core/constants.ts';
+import { makePlaceholder, makeRuntimePath, PLACEHOLDER_RE, RUNTIME_TARGETS } from '../../src/core/constants.ts';
+import packageJson from '../../package.json' with { type: 'json' };
+
+describe('makeRuntimePath', () => {
+  it('returns a path the package exports for every target', () => {
+    const exportPaths = Object.keys(packageJson.exports);
+
+    for (const target of RUNTIME_TARGETS) {
+      expect(exportPaths).toContain(makeRuntimePath(target).replace('@svg-jar/plugin', '.'));
+    }
+  });
+});
 
 describe('makePlaceholder', () => {
   it('creates a placeholder string from a symbol ID', () => {

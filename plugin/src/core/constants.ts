@@ -1,15 +1,18 @@
+import type { SvgJarTarget } from './types.ts';
+
+/** Supported framework targets. `SvgJarTarget` is derived from this list. */
+export const RUNTIME_TARGETS = ['dom', 'ember', 'react', 'preact', 'vue', 'solid', 'web-component'] as const;
+
 /**
- * Runtime module paths for each framework target.
+ * Returns the module path of the runtime for a target.
+ *
+ * @example
+ *   makeRuntimePath('react')
+ *   // → '@svg-jar/plugin/runtime/react'
  */
-export const RUNTIME_PATHS = {
-  dom: '@svg-jar/plugin/runtime/dom',
-  ember: '@svg-jar/plugin/runtime/ember',
-  react: '@svg-jar/plugin/runtime/react',
-  preact: '@svg-jar/plugin/runtime/preact',
-  vue: '@svg-jar/plugin/runtime/vue',
-  solid: '@svg-jar/plugin/runtime/solid',
-  'web-component': '@svg-jar/plugin/runtime/web-component',
-} as const;
+export function makeRuntimePath(target: SvgJarTarget): string {
+  return `@svg-jar/plugin/runtime/${target}`;
+}
 
 /**
  * Matches every module ID that `parseModuleId` accepts: a `.svg` file with

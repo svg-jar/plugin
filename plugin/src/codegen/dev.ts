@@ -1,5 +1,5 @@
-import type { SvgJarTarget } from '../core/options.ts';
-import { RUNTIME_PATHS } from '../core/constants.ts';
+import { makeRuntimePath } from '../core/constants.ts';
+import type { SvgJarTarget } from '../core/types.ts';
 import { outerViewBox } from './view-box.ts';
 
 /**
@@ -28,7 +28,7 @@ export function generateDev(
   svgMarkup: string,
   rootAttrs: Record<string, string> | null = null,
 ): string {
-  const runtimePath = RUNTIME_PATHS[target];
+  const runtimePath = makeRuntimePath(target);
 
   return [
     `import { createSvgInline } from '${runtimePath}';`,
@@ -68,7 +68,7 @@ export function generateDevSprite(
   refSymbols: string[],
   rootAttrs: Record<string, string> | null = null,
 ): string {
-  const runtimePath = RUNTIME_PATHS[target];
+  const runtimePath = makeRuntimePath(target);
 
   // Build the inner content: referenced symbols first, then the main symbol, then <use>.
   // No outer <svg> wrapper — the runtime provides that.

@@ -1,9 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { parseModuleId, isDtsImporter, makeSvgDtsId, parseSvgDtsId, type SvgImport } from '../../src/core/query.ts';
-import { SVG_ID_FILTER } from '../../src/core/constants.ts';
-import { resolveOptions, type SvgJarTarget } from '../../src/core/options.ts';
-
-const TARGETS: SvgJarTarget[] = ['dom', 'ember', 'react', 'preact', 'vue', 'solid', 'web-component'];
+import { RUNTIME_TARGETS, SVG_ID_FILTER } from '../../src/core/constants.ts';
+import { resolveOptions } from '../../src/core/options.ts';
 
 const options = resolveOptions();
 
@@ -85,7 +83,7 @@ describe('parseModuleId', () => {
     });
 
     it('parses ?target with each supported target', () => {
-      for (const target of TARGETS) {
+      for (const target of RUNTIME_TARGETS) {
         expect(parseSvgImport(`/project/icon.svg?target=${target}`).target).toBe(target);
       }
     });
@@ -197,7 +195,7 @@ describe('makeSvgDtsId / parseSvgDtsId', () => {
   });
 
   it('round-trips a declaration module ID for each target', () => {
-    for (const target of TARGETS) {
+    for (const target of RUNTIME_TARGETS) {
       const id = makeSvgDtsId('/project/icon.svg', target);
 
       expect(id).toBe(`/project/icon.svg.svg-jar-${target}.d.ts`);

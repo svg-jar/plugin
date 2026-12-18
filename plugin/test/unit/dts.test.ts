@@ -1,12 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { generateDts } from '../../src/codegen/dts.ts';
-import type { SvgJarTarget } from '../../src/core/options.ts';
-
-const TARGETS: SvgJarTarget[] = ['dom', 'ember', 'react', 'preact', 'vue', 'solid', 'web-component'];
+import { RUNTIME_TARGETS } from '../../src/core/constants.ts';
 
 describe('generateDts', () => {
   it('generates a URL string declaration for file mode regardless of target', () => {
-    for (const target of TARGETS) {
+    for (const target of RUNTIME_TARGETS) {
       expect(generateDts(target, 'file')).toMatchInlineSnapshot(`
         "declare const url: string;
         export default url;"

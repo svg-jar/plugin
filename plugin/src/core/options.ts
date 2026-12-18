@@ -1,8 +1,6 @@
 import type { Config as SvgoConfig } from 'svgo';
-import { DEFAULT_ROOT_ATTRIBUTES, RUNTIME_PATHS } from './constants.ts';
-
-/** Supported framework targets for component generation. */
-export type SvgJarTarget = keyof typeof RUNTIME_PATHS;
+import { DEFAULT_ROOT_ATTRIBUTES } from './constants.ts';
+import type { SvgJarTarget } from './types.ts';
 
 /**
  * Plugin options for @svg-jar/plugin.

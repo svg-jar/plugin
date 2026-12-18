@@ -1,5 +1,5 @@
-import type { SvgJarTarget } from '../core/options.ts';
-import { RUNTIME_PATHS, makePlaceholder } from '../core/constants.ts';
+import type { SvgJarTarget } from '../core/types.ts';
+import { makePlaceholder, makeRuntimePath } from '../core/constants.ts';
 import { outerViewBox } from './view-box.ts';
 
 /**
@@ -34,7 +34,7 @@ export function generateProd(
   isEmbedded = false,
   rootAttrs: Record<string, string> | null = null,
 ): string {
-  const runtimePath = RUNTIME_PATHS[target];
+  const runtimePath = makeRuntimePath(target);
 
   // Embedded sprites are inlined in the HTML document — use a local fragment
   // reference that is stable at codegen time (no renderChunk replacement needed).
