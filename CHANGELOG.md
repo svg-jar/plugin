@@ -1,5 +1,24 @@
 # Changelog
 
+## Release (2026-12-18)
+
+* @svg-jar/plugin 1.3.0 (minor)
+
+#### :rocket: Enhancement
+* `@svg-jar/plugin`
+  * [#32](https://github.com/svg-jar/plugin/pull/32) Export the default root attributes ([@evoactivity](https://github.com/evoactivity))
+  * [#31](https://github.com/svg-jar/plugin/pull/31) Simplify module ID parsing and tsdown declarations ([@evoactivity](https://github.com/evoactivity))
+  * [#29](https://github.com/svg-jar/plugin/pull/29) Add a ?target query to set the target of one import ([@grayt0r](https://github.com/grayt0r))
+
+#### :bug: Bug Fix
+* `@svg-jar/plugin`
+  * [#28](https://github.com/svg-jar/plugin/pull/28) Start the dev sprite viewBox at 0,0 too ([@NullVoxPopuli-ai-agent](https://github.com/NullVoxPopuli-ai-agent))
+
+#### Committers: 3
+- @NullVoxPopuli's reduced-access machine account for AI usage ([@NullVoxPopuli-ai-agent](https://github.com/NullVoxPopuli-ai-agent))
+- Liam ([@evoactivity](https://github.com/evoactivity))
+- Ross Grayton ([@grayt0r](https://github.com/grayt0r))
+
 ## Release (2026-12-10)
 
 * @svg-jar/plugin 1.2.0 (minor)
