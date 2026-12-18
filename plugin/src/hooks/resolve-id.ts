@@ -6,8 +6,8 @@ import { generateDts } from '../codegen/dts.ts';
 
 /**
  * Matches the virtual declaration module IDs that {@link resolveDeclaration}
- * creates (`<dir>/svg-jar-<target>.d.ts` or `<dir>/svg-jar-file.d.ts`).
- * Used as part of the `load` hook filter.
+ * creates (`svg-jar-<target>.d.ts` or `svg-jar-file.d.ts`). Used as part of
+ * the `load` hook filter.
  */
 export const SVG_DTS_ID_FILTER: RegExp = /svg-jar-[a-z-]+\.d\.ts$/;
 
@@ -68,20 +68,30 @@ function isDtsImporter(importer: string | undefined): importer is string {
 /**
  * Returns the ID of the virtual declaration module for an SVG import, and
  * stores its code for `load`. The type depends only on the mode and target,
- * so every import with the same type from the same directory shares one
- * module, whatever the file.
+ * so every import in a package with the same type shares one module,
+ * whatever the file.
  *
  * The ID must be an absolute path ending in `.d.ts`, or rolldown-plugin-dts
- * does not treat the module as declaration code. It sits in the importer's
- * directory so the `@svg-jar/plugin/types/<target>` import resolves from the
- * importer's package, not from wherever the build runs.
+ * does not treat the module as declaration code. The file never exists, as
+ * `load` supplies its code. It sits in a `.svg-jar` directory in the nearest
+ * `node_modules`, so:
+ * - the `@svg-jar/plugin/types/<target>` import resolves from the importer's
+ *   package, not from wherever the build runs;
+ * - it cannot clash with a project file or installed package, as npm package
+ *   names cannot start with a dot.
+ *
+ * Without a `node_modules` (e.g. Yarn Plug'n'Play), it sits in the importer's
+ * directory instead.
  *
  * @example
  *   resolveDeclaration(state, svgImport, '/project/src/index.d.ts')
- *   // → '/project/src/svg-jar-dom.d.ts' or '/project/src/svg-jar-file.d.ts'
+ *   // → '/project/node_modules/.svg-jar/svg-jar-dom.d.ts'
  */
 function resolveDeclaration(state: PluginState, { mode, target }: SvgImport, importer: string): string {
-  const id = path.join(path.dirname(importer), `svg-jar-${mode === 'file' ? 'file' : target}.d.ts`);
+  const importerDir = path.dirname(importer);
+  const nodeModules = findNodeModules(importerDir);
+  const dir = nodeModules ? path.join(nodeModules, '.svg-jar') : importerDir;
+  const id = path.join(dir, `svg-jar-${mode === 'file' ? 'file' : target}.d.ts`);
   state.declarations.set(id, generateDts(mode, target));
   return id;
 }
@@ -94,6 +104,23 @@ function resolveFromNodeModules(id: string, startDir: string): string | null {
   let dir = startDir;
   while (true) {
     const candidate = path.join(dir, 'node_modules', id);
+    if (existsSync(candidate)) return candidate;
+
+    const parent = path.dirname(dir);
+    if (parent === dir) break; // reached filesystem root
+    dir = parent;
+  }
+  return null;
+}
+
+/**
+ * Walks up from `startDir` looking for a `node_modules` directory.
+ * Returns its absolute path if found, `null` otherwise.
+ */
+function findNodeModules(startDir: string): string | null {
+  let dir = startDir;
+  while (true) {
+    const candidate = path.join(dir, 'node_modules');
     if (existsSync(candidate)) return candidate;
 
     const parent = path.dirname(dir);
