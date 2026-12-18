@@ -1,6 +1,7 @@
 import { createUnplugin, type UnpluginInstance } from 'unplugin';
 import { resolveOptions, type SvgJarOptions } from './core/options.ts';
 import { PluginState } from './core/state.ts';
+import { SVG_ID_FILTER } from './core/query.ts';
 import { createResolveIdHook } from './hooks/resolve-id.ts';
 import { createLoadHook } from './hooks/load.ts';
 import { createTransformHook } from './hooks/transform.ts';
@@ -24,9 +25,20 @@ export const SvgJarPlugin: UnpluginInstance<SvgJarOptions | undefined, false> = 
       state.reset();
     },
 
-    resolveId: createResolveIdHook(),
-    load: createLoadHook(state),
-    transform: createTransformHook(state),
+    // Rolldown, Vite and Rollup >= 4.40 apply these filters natively and skip
+    // the JS call for other modules. unplugin applies them for other bundlers.
+    resolveId: {
+      filter: { id: SVG_ID_FILTER },
+      handler: createResolveIdHook(state),
+    },
+    load: {
+      filter: { id: SVG_ID_FILTER },
+      handler: createLoadHook(state),
+    },
+    transform: {
+      filter: { id: SVG_ID_FILTER },
+      handler: createTransformHook(state),
+    },
 
     // Rollup/Vite-specific hooks for sprite assembly
     vite: {
@@ -43,12 +55,7 @@ export const SvgJarPlugin: UnpluginInstance<SvgJarOptions | undefined, false> = 
 
         // Find all modules that imported this SVG (with any query string)
         const affectedModules = [...state.modules.entries()]
-          .filter(([, mod]) => {
-            // Match the file path portion of the module ID
-            const queryIndex = mod.id.indexOf('?');
-            const modPath = queryIndex === -1 ? mod.id : mod.id.slice(0, queryIndex);
-            return modPath === file;
-          })
+          .filter(([, mod]) => mod.filePath === file)
           .map(([id]) => server.moduleGraph.getModuleById(id))
           .filter((mod): mod is NonNullable<typeof mod> => mod != null);
 

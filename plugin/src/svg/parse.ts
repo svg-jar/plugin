@@ -1,5 +1,18 @@
 import { lossless, type LosslessEntry } from '@eksml/xml/lossless';
-import type { SvgData } from '../core/types.ts';
+
+/**
+ * Parsed SVG metadata extracted from the root `<svg>` element.
+ */
+export interface SvgData {
+  /** The `viewBox` attribute value, e.g. `"0 0 24 24"`. */
+  viewBox: string | null;
+  /** The `width` attribute value, e.g. `"24"`. */
+  width: string | null;
+  /** The `height` attribute value, e.g. `"24"`. */
+  height: string | null;
+  /** The SVG content in eksml lossless format. */
+  entries: LosslessEntry[];
+}
 
 /**
  * Parses an SVG string into lossless entries and extracts metadata

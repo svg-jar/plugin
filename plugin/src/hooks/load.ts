@@ -2,12 +2,11 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { UnpluginBuildContext, UnpluginContext } from 'unplugin';
 import type { PluginState } from '../core/state.ts';
-import { parseSvgId, isSvgId, parseSvgDtsId } from '../core/query.ts';
-import { generateDts } from '../codegen/dts.ts';
+import { parseModuleId } from '../core/query.ts';
 import { parseSvg, hashSvg, findRootAttrs } from '../svg/parse.ts';
 import { optimizeSvg } from '../svg/optimize.ts';
 import { applyCurrentColor, stripDimensions, findEmbeddedRefs } from '../svg/transform.ts';
-import { createSymbol, serializeSvg, serializeSvgInner } from '../svg/serialize.ts';
+import { createSymbol } from '../svg/serialize.ts';
 
 /**
  * Subset of Rollup's `PluginContext` that provides module resolution.
@@ -48,20 +47,14 @@ export function createLoadHook(
   state: PluginState,
 ): (this: UnpluginBuildContext & UnpluginContext, id: string) => Promise<string | null> {
   return async function load(id) {
-    // Virtual SVG declaration modules (created by resolveId for imports
-    // from `.d.ts` modules) load as declaration code for the target.
-    const dtsKind = parseSvgDtsId(id);
-    if (dtsKind) return generateDts(state.options.target, dtsKind);
-
-    if (!isSvgId(id)) return null;
-
-    const parsed = parseSvgId(id);
+    const svgImport = parseModuleId(id, state.options);
+    if (!svgImport) return null;
 
     // Register the file for watching so HMR picks up changes
-    this.addWatchFile(parsed.filePath);
+    this.addWatchFile(svgImport.filePath);
 
     // Read the raw SVG and hash it before any transformations
-    const source = readFileSync(parsed.filePath, 'utf-8');
+    const source = readFileSync(svgImport.filePath, 'utf-8');
     const symbolId = hashSvg(source);
 
     // Optimize per-SVG before assembly. SVGO inlines <style> tags, strips
@@ -72,9 +65,7 @@ export function createLoadHook(
     // Parse the (possibly optimized) SVG
     const data = parseSvg(optimized);
 
-    // Determine whether to apply currentColor: per-SVG override > global option
-    const shouldApplyCurrentColor = parsed.currentColor ?? state.options.currentColor;
-    if (shouldApplyCurrentColor) {
+    if (svgImport.currentColor) {
       applyCurrentColor(data.entries);
     }
 
@@ -96,7 +87,7 @@ export function createLoadHook(
         // Skip absolute URLs (http/https/data/etc.) — leave them untouched.
         if (/^[a-z][a-z\d+\-.]*:/i.test(ref.href)) continue;
 
-        const resolved = await this.resolve(ref.href, parsed.filePath);
+        const resolved = await this.resolve(ref.href, svgImport.filePath);
         if (!resolved?.id) continue;
 
         const isSvg = resolved.id.endsWith('.svg');
@@ -129,36 +120,27 @@ export function createLoadHook(
       }
     }
 
-    // Resolve sprite name: per-SVG query > global default
-    const spriteName = parsed.spriteName ?? state.options.defaultSprite;
-
     // Determine whether this sprite should be embedded in the HTML document.
     // Resolved entirely from plugin options — no per-import override.
     const { embedded } = state.options;
-    const isEmbedded = embedded === true || (Array.isArray(embedded) && embedded.includes(spriteName));
+    const isEmbedded = embedded === true || (Array.isArray(embedded) && embedded.includes(svgImport.spriteName));
 
     // For sprite mode, create a <symbol> and register in the registry
-    if (parsed.mode === 'sprite') {
+    if (svgImport.mode === 'sprite') {
       const symbolEntry = createSymbol(symbolId, data);
-      state.sprites.addSymbol(spriteName, { symbolId, entries: [symbolEntry], metadata: data }, isEmbedded);
+      state.sprites.addSymbol(svgImport.spriteName, { symbolId, entries: [symbolEntry], metadata: data }, isEmbedded);
     }
-
-    // Serialize inner content (no root <svg>) for codegen, and full SVG for file emission.
-    const svgMarkup = serializeSvgInner(data.entries);
-    const svgSource = serializeSvg(data.entries);
 
     // Store the module for transform to consume
     state.modules.set(id, {
       id,
+      filePath: svgImport.filePath,
       symbolId,
-      mode: parsed.mode,
-      spriteName,
-      currentColor: parsed.currentColor,
-      target: parsed.target,
+      mode: svgImport.mode,
+      spriteName: svgImport.spriteName,
+      target: svgImport.target,
       data,
       rootAttrs,
-      svgMarkup,
-      svgSource,
       useRefs,
     });
 

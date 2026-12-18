@@ -2,7 +2,7 @@ import path from 'node:path';
 import { rolldown, type RolldownOutput } from 'rolldown';
 import { describe, it, expect, beforeAll } from 'vitest';
 import { SvgJarPlugin } from '../../src/index.ts';
-import { PLACEHOLDER_RE } from '../../src/core/constants.ts';
+import { PLACEHOLDER_RE } from '../../src/core/placeholder.ts';
 
 const FIXTURES_DIR = path.join(import.meta.dirname, '..', '_fixtures');
 const ENTRY = path.join(FIXTURES_DIR, 'entry.js');
@@ -47,6 +47,11 @@ describe('Rolldown integration', () => {
 
     it('contains createSvg import for sprite mode SVGs', () => {
       expect(findChunk(output).code).toContain('createSvg');
+    });
+
+    it('passes only the children of the root <svg> to createSvgInline', () => {
+      // The fixture's ?unsafe-inline import is with-dimensions.svg, a single circle.
+      expect(findChunk(output).code).toContain('"<circle cx=\\"12\\" cy=\\"12\\" r=\\"10\\"></circle>"');
     });
 
     it('replaces all sprite placeholders with final sprite URLs', () => {

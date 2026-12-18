@@ -1,7 +1,17 @@
 import { existsSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
-import type { UnpluginBuildContext, UnpluginContext } from 'unplugin';
-import { isSvgId, isDtsImporter, makeSvgDtsId, parseSvgId, type SvgDtsKind } from '../core/query.ts';
+import type { PluginState } from '../core/state.ts';
+import { parseModuleId, type SvgImport } from '../core/query.ts';
+
+/**
+ * The plugin's own `client` directory. Found through the package's
+ * `./package.json` export, so it is the same from `src` and `dist`.
+ */
+const CLIENT_DIR = path.join(
+  path.dirname(createRequire(import.meta.url).resolve('@svg-jar/plugin/package.json')),
+  'client',
+);
 
 /**
  * Creates the `resolveId` hook function.
@@ -15,49 +25,56 @@ import { isSvgId, isDtsImporter, makeSvgDtsId, parseSvgId, type SvgDtsKind } fro
  * The query string is preserved through resolution so `load` and `transform`
  * can read import mode and per-SVG options.
  */
-export function createResolveIdHook(): (
-  this: UnpluginBuildContext & UnpluginContext,
-  id: string,
-  importer: string | undefined,
-) => string | null {
+export function createResolveIdHook(state: PluginState): (id: string, importer: string | undefined) => string | null {
   return function resolveId(id, importer) {
-    if (!isSvgId(id)) return null;
+    const svgImport = parseModuleId(id, state.options);
+    if (!svgImport) return null;
 
-    // Extract query string
-    const queryIndex = id.indexOf('?');
-    const filePath = queryIndex === -1 ? id : id.slice(0, queryIndex);
-    const query = queryIndex === -1 ? '' : id.slice(queryIndex);
+    const filePath = resolveFilePath(svgImport.filePath, importer);
+    if (!filePath) return null;
 
-    // SVG imports from declaration modules (rolldown-plugin-dts / tsdown
-    // resolve imports from virtual `.d.ts` twins) resolve to a virtual
-    // declaration module instead of the component module, so the emitted
-    // `.d.ts` bundle gets type declarations rather than runtime JS.
-    const dtsKind = isDtsImporter(importer) ? getDtsKind(id) : null;
+    // With tsdown's `dts: true`, rolldown-plugin-dts generates a `.d.ts` module
+    // for each source file and bundles those too. A generated `.d.ts` keeps the
+    // SVG imports its exports depend on, so they arrive here with a `.d.ts`
+    // importer. They resolve to a declaration file in `client/`, so the
+    // bundled `.d.ts` gets types instead of the component's runtime JS.
+    if (isDtsImporter(importer)) return resolveDeclaration(svgImport);
 
-    // Relative or absolute paths - resolve and re-append query.
-    if (filePath.startsWith('.') || filePath.startsWith('/')) {
-      if (!importer) return null;
-      const resolved = path.resolve(path.dirname(importer), filePath);
-      return dtsKind ? makeSvgDtsId(resolved, dtsKind) : resolved + query;
-    }
-
-    // Bare specifier - try naive node_modules resolution.
-    // This bypasses package.json `exports` which often doesn't include .svg files.
-    if (importer) {
-      const resolved = resolveFromNodeModules(filePath, path.dirname(importer));
-      if (resolved) return dtsKind ? makeSvgDtsId(resolved, dtsKind) : resolved + query;
-    }
-
-    return null;
+    // Re-append the query so `load` and `transform` can read it.
+    return filePath + svgImport.query;
   };
 }
 
 /**
- * Returns the kind of declaration module for an SVG import.
+ * Returns the absolute path of an imported SVG file, or `null` when the
+ * plugin cannot find it, so other resolvers can try.
+ *
+ * Relative and absolute paths resolve against the importer. Bare specifiers
+ * use a naive node_modules lookup that bypasses package.json `exports`,
+ * which often doesn't include .svg files.
  */
-function getDtsKind(id: string): SvgDtsKind {
-  const { mode, target } = parseSvgId(id);
-  return mode === 'file' ? 'file' : (target ?? 'component');
+function resolveFilePath(filePath: string, importer: string | undefined): string | null {
+  if (!importer) return null;
+  if (filePath.startsWith('.') || filePath.startsWith('/')) return path.resolve(path.dirname(importer), filePath);
+  return resolveFromNodeModules(filePath, path.dirname(importer));
+}
+
+/**
+ * Returns true if the importer is a declaration module (`.d.ts`, `.d.mts`
+ * or `.d.cts`).
+ */
+function isDtsImporter(importer: string | undefined): boolean {
+  return importer != null && /\.d\.[cm]?ts$/.test(importer);
+}
+
+/**
+ * Returns the path of the declaration file for an SVG import:
+ * `client/<target>-component.d.ts`, or `client/file.d.ts` for `?file`
+ * imports. The type depends only on the mode and target, so every import
+ * with the same type shares one module, whatever the SVG file.
+ */
+function resolveDeclaration({ mode, target }: SvgImport): string {
+  return path.join(CLIENT_DIR, mode === 'file' ? 'file.d.ts' : `${target}-component.d.ts`);
 }
 
 /**

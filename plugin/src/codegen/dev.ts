@@ -1,23 +1,23 @@
 import type { SvgJarTarget } from '../core/options.ts';
-import { RUNTIME_PATHS } from '../core/constants.ts';
+import { makeRuntimePath } from './runtime-path.ts';
 import { outerViewBox } from './view-box.ts';
 
 /**
  * Generates JS module code for inline (`?unsafe-inline`) imports.
  *
  * The generated code imports `createSvgInline` from the framework runtime and
- * exports a component that embeds the full SVG markup. Used for inline mode
- * in both dev and prod.
+ * exports a component that embeds the SVG markup. Used for inline mode in
+ * both dev and prod.
  *
  * @param target    Framework target.
  * @param viewBox   The `viewBox` attribute value.
  * @param width     The `width` attribute value.
  * @param height    The `height` attribute value.
- * @param svgMarkup The full SVG markup string.
+ * @param svgMarkup The children of the root `<svg>`, without the `<svg>` element itself.
  * @param rootAttrs Attributes for the rendered `<svg>`, or `null` if none.
  *
  * @example
- *   generateDev('dom', '0 0 24 24', '24', '24', '<svg>...</svg>')
+ *   generateDev('dom', '0 0 24 24', '24', '24', '<path d="M0 0"/>')
  *   // → "import { createSvgInline } from '...'; export default /*#__PURE__* / createSvgInline(...);"
  */
 export function generateDev(
@@ -28,7 +28,7 @@ export function generateDev(
   svgMarkup: string,
   rootAttrs: Record<string, string> | null = null,
 ): string {
-  const runtimePath = RUNTIME_PATHS[target];
+  const runtimePath = makeRuntimePath(target);
 
   return [
     `import { createSvgInline } from '${runtimePath}';`,
@@ -68,7 +68,7 @@ export function generateDevSprite(
   refSymbols: string[],
   rootAttrs: Record<string, string> | null = null,
 ): string {
-  const runtimePath = RUNTIME_PATHS[target];
+  const runtimePath = makeRuntimePath(target);
 
   // Build the inner content: referenced symbols first, then the main symbol, then <use>.
   // No outer <svg> wrapper — the runtime provides that.

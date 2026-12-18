@@ -1,7 +1,7 @@
 import path from 'node:path';
 import MagicString from 'magic-string';
 import type { PluginState } from '../core/state.ts';
-import { PLACEHOLDER_RE } from '../core/constants.ts';
+import { PLACEHOLDER_RE } from '../core/placeholder.ts';
 
 /**
  * Creates the `renderChunk` hook function.

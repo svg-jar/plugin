@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { makePlaceholder, PLACEHOLDER_RE } from '../../src/core/constants.ts';
+import { makePlaceholder, PLACEHOLDER_RE } from '../../src/core/placeholder.ts';
 
 describe('makePlaceholder', () => {
   it('creates a placeholder string from a symbol ID', () => {

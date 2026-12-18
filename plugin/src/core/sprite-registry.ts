@@ -1,6 +1,5 @@
 import type { LosslessEntry } from '@eksml/xml/lossless';
-import type { SvgData } from './types.ts';
-import { hashSvg } from '../svg/parse.ts';
+import { hashSvg, type SvgData } from '../svg/parse.ts';
 import { serializeSvg } from '../svg/serialize.ts';
 
 /**

@@ -1,6 +1,6 @@
 import type { LosslessEntry } from '@eksml/xml/lossless';
 import { write } from '@eksml/xml/writer';
-import type { SvgData } from '../core/types.ts';
+import type { SvgData } from './parse.ts';
 
 /**
  * Creates a `<symbol>` lossless entry from parsed SVG data.

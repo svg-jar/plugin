@@ -65,10 +65,11 @@ describe('tsdown integration (internal-package example)', () => {
     it('declares the component and URL exports', () => {
       const dts = readDist('index.d.ts');
 
-      expect(dts).toContain('declare const component: (options?: SvgOptions) => SVGSVGElement;');
+      expect(dts).toContain('type SvgComponent = (options?: SvgOptions) => SVGSVGElement;');
+      expect(dts).toContain('declare const Component: SvgComponent;');
       expect(dts).toContain('declare const url: string;');
       expect(dts).toContain('declare function createNextButton(label: string): HTMLButtonElement;');
-      expect(dts).toMatch(/export \{.*component as Square.*\}/);
+      expect(dts).toMatch(/export \{.*Component as Square.*\}/);
     });
 
     it('contains no runtime code or JS imports', () => {
@@ -85,7 +86,7 @@ describe('tsdown integration (internal-package example)', () => {
 });
 
 describe('tsdown ?target declarations', () => {
-  it('declares each import with the type of its target', async () => {
+  it('declares each import with the type of its target, once per type', async () => {
     const [bundle] = await build({
       config: false,
       entry: path.resolve(import.meta.dirname, '..', '_fixtures', 'entry-dts.ts'),
@@ -98,8 +99,13 @@ describe('tsdown ?target declarations', () => {
     const dts = bundle.chunks.find((c) => c.fileName.endsWith('.d.mts'));
     if (dts?.type !== 'chunk') throw new Error('No declaration file in output');
 
-    expect(dts.code).toContain('declare const Component: ComponentLike<');
-    expect(dts.code).toContain('declare const component: (options?: SvgOptions) => SVGSVGElement;');
-    expect(dts.code).toContain('export { Component as Icon, component as createIcon };');
+    expect(dts.code).toContain('type SvgComponent$1 = ComponentLike<');
+    expect(dts.code).toContain('declare const Component: SvgComponent$1;');
+    expect(dts.code).toContain('type SvgComponent = (options?: SvgOptions) => SVGSVGElement;');
+    expect(dts.code).toContain('declare const Component$1: SvgComponent;');
+    // Imports with the plugin's target share one declaration, whatever the file or other query params.
+    expect(dts.code).toContain(
+      'export { Component as Icon, Component as InlineIcon, Component as OtherIcon, Component$1 as createIcon };',
+    );
   });
 });
