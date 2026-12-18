@@ -223,7 +223,16 @@ The default list is:
 
 `fill`, `fill-opacity`, `fill-rule`, `stroke`, `stroke-width`, `stroke-linecap`, `stroke-linejoin`, `stroke-miterlimit`, `stroke-dasharray`, `stroke-dashoffset`, `stroke-opacity`, `clip-rule`, `opacity`, `color`
 
-A list in `rootAttributes` replaces the default list. It can name any attribute, such as `aria-hidden`. An empty list copies nothing.
+A list in `rootAttributes` replaces the default list. It can name any attribute, such as `aria-hidden`. An empty list copies nothing. To keep the defaults and add to them, spread `defaultRootAttributes`:
+
+```ts
+import { defaultRootAttributes } from '@svg-jar/plugin';
+import svgJar from '@svg-jar/plugin/vite';
+
+svgJar({
+  rootAttributes: [...defaultRootAttributes, 'aria-hidden'],
+});
+```
 
 When `currentColor` is on, the root `fill` and `stroke` are replaced in the same way as on the children.
 
