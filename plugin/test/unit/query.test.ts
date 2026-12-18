@@ -1,105 +1,115 @@
 import { describe, it, expect } from 'vitest';
-import { parseSvgId, isSvgId, isDtsImporter, makeSvgDtsId, parseSvgDtsId } from '../../src/core/query.ts';
-import type { SvgJarTarget } from '../../src/core/options.ts';
+import { parseModuleId, isDtsImporter, makeSvgDtsId, parseSvgDtsId, type SvgImport } from '../../src/core/query.ts';
+import { resolveOptions, type SvgJarTarget } from '../../src/core/options.ts';
 
 const TARGETS: SvgJarTarget[] = ['dom', 'ember', 'react', 'preact', 'vue', 'solid', 'web-component'];
 
-describe('parseSvgId', () => {
+const options = resolveOptions();
+
+function parseSvgImport(id: string, svgOptions = options): SvgImport {
+  const svgImport = parseModuleId(id, svgOptions);
+  if (!svgImport) throw new Error(`Not an SVG import: ${id}`);
+  return svgImport;
+}
+
+describe('parseModuleId', () => {
+  describe('non-SVG module IDs', () => {
+    it('returns null for non-svg files', () => {
+      expect(parseModuleId('/project/icon.png', options)).toBeNull();
+      expect(parseModuleId('/project/component.ts', options)).toBeNull();
+    });
+
+    it('returns null for files that contain svg but do not end with .svg', () => {
+      expect(parseModuleId('/project/svg-utils.ts', options)).toBeNull();
+    });
+  });
+
   describe('import mode', () => {
     it('defaults to sprite mode with no query string', () => {
-      const result = parseSvgId('/project/icon.svg');
+      const result = parseSvgImport('/project/icon.svg');
 
       expect(result.mode).toBe('sprite');
       expect(result.filePath).toBe('/project/icon.svg');
     });
 
     it('parses ?unsafe-inline as inline mode', () => {
-      const result = parseSvgId('/project/icon.svg?unsafe-inline');
+      const result = parseSvgImport('/project/icon.svg?unsafe-inline');
 
       expect(result.mode).toBe('inline');
     });
 
     it('parses ?file as file mode', () => {
-      const result = parseSvgId('/project/icon.svg?file');
+      const result = parseSvgImport('/project/icon.svg?file');
 
       expect(result.mode).toBe('file');
     });
   });
 
   describe('sprite name', () => {
-    it('returns undefined when no ?sprite query', () => {
-      const result = parseSvgId('/project/icon.svg');
-
-      expect(result.spriteName).toBeUndefined();
+    it('uses the defaultSprite option when no ?sprite query', () => {
+      expect(parseSvgImport('/project/icon.svg').spriteName).toBe('sprite');
+      expect(parseSvgImport('/project/icon.svg', resolveOptions({ defaultSprite: 'icons' })).spriteName).toBe('icons');
     });
 
     it('parses ?sprite=nav as a named sprite', () => {
-      const result = parseSvgId('/project/icon.svg?sprite=nav');
+      const result = parseSvgImport('/project/icon.svg?sprite=nav');
 
       expect(result.spriteName).toBe('nav');
     });
-
-    it('returns undefined for inline mode without ?sprite', () => {
-      const result = parseSvgId('/project/icon.svg?unsafe-inline');
-
-      expect(result.spriteName).toBeUndefined();
-    });
   });
 
-  describe('currentColor override', () => {
-    it('returns undefined when no currentColor query', () => {
-      const result = parseSvgId('/project/icon.svg');
-
-      expect(result.currentColor).toBeUndefined();
+  describe('currentColor', () => {
+    it('uses the currentColor option when no currentColor query', () => {
+      expect(parseSvgImport('/project/icon.svg').currentColor).toBe(false);
+      expect(parseSvgImport('/project/icon.svg', resolveOptions({ currentColor: true })).currentColor).toBe(true);
     });
 
     it('parses ?current-color as true', () => {
-      const result = parseSvgId('/project/icon.svg?current-color');
+      const result = parseSvgImport('/project/icon.svg?current-color');
 
       expect(result.currentColor).toBe(true);
     });
 
     it('parses ?skip-current-color as false', () => {
-      const result = parseSvgId('/project/icon.svg?skip-current-color');
+      const result = parseSvgImport('/project/icon.svg?skip-current-color', resolveOptions({ currentColor: true }));
 
       expect(result.currentColor).toBe(false);
     });
   });
 
-  describe('target override', () => {
-    it('returns undefined when no ?target query', () => {
-      const result = parseSvgId('/project/icon.svg');
-
-      expect(result.target).toBeUndefined();
+  describe('target', () => {
+    it('uses the target option when no ?target query', () => {
+      expect(parseSvgImport('/project/icon.svg').target).toBe('dom');
+      expect(parseSvgImport('/project/icon.svg', resolveOptions({ target: 'react' })).target).toBe('react');
     });
 
     it('parses ?target with each supported target', () => {
       for (const target of TARGETS) {
-        expect(parseSvgId(`/project/icon.svg?target=${target}`).target).toBe(target);
+        expect(parseSvgImport(`/project/icon.svg?target=${target}`).target).toBe(target);
       }
     });
 
     it('throws for an unknown target', () => {
-      expect(() => parseSvgId('/project/icon.svg?target=svelte')).toThrow(
+      expect(() => parseModuleId('/project/icon.svg?target=svelte', options)).toThrow(
         'Unknown target "svelte" in "/project/icon.svg?target=svelte". Use one of: dom, ember, react, preact, vue, solid, web-component.',
       );
     });
 
     it('throws for an empty target', () => {
-      expect(() => parseSvgId('/project/icon.svg?target')).toThrow('Unknown target ""');
+      expect(() => parseModuleId('/project/icon.svg?target', options)).toThrow('Unknown target ""');
     });
   });
 
   describe('combined query strings', () => {
     it('handles ?unsafe-inline&target=dom', () => {
-      const result = parseSvgId('/project/icon.svg?unsafe-inline&target=dom');
+      const result = parseSvgImport('/project/icon.svg?unsafe-inline&target=dom', resolveOptions({ target: 'react' }));
 
       expect(result.mode).toBe('inline');
       expect(result.target).toBe('dom');
     });
 
     it('handles ?sprite=nav&current-color', () => {
-      const result = parseSvgId('/project/icon.svg?sprite=nav&current-color');
+      const result = parseSvgImport('/project/icon.svg?sprite=nav&current-color');
 
       expect(result.mode).toBe('sprite');
       expect(result.spriteName).toBe('nav');
@@ -107,44 +117,32 @@ describe('parseSvgId', () => {
     });
 
     it('handles ?unsafe-inline&skip-current-color', () => {
-      const result = parseSvgId('/project/icon.svg?unsafe-inline&skip-current-color');
+      const result = parseSvgImport('/project/icon.svg?unsafe-inline&skip-current-color');
 
       expect(result.mode).toBe('inline');
       expect(result.currentColor).toBe(false);
     });
   });
 
-  describe('file path extraction', () => {
-    it('strips query string from file path', () => {
-      const result = parseSvgId('/project/icons/arrow.svg?sprite=nav&current-color');
+  describe('file path and query', () => {
+    it('splits the file path from the query string', () => {
+      const result = parseSvgImport('/project/icons/arrow.svg?sprite=nav&current-color');
 
       expect(result.filePath).toBe('/project/icons/arrow.svg');
+      expect(result.query).toBe('?sprite=nav&current-color');
     });
 
     it('handles paths with no query string', () => {
-      const result = parseSvgId('/project/icons/arrow.svg');
+      const result = parseSvgImport('/project/icons/arrow.svg');
 
       expect(result.filePath).toBe('/project/icons/arrow.svg');
+      expect(result.query).toBe('');
     });
-  });
-});
 
-describe('isSvgId', () => {
-  it('returns true for .svg files', () => {
-    expect(isSvgId('/project/icon.svg')).toBe(true);
-  });
-
-  it('returns true for .svg files with query strings', () => {
-    expect(isSvgId('/project/icon.svg?unsafe-inline')).toBe(true);
-  });
-
-  it('returns false for non-svg files', () => {
-    expect(isSvgId('/project/icon.png')).toBe(false);
-    expect(isSvgId('/project/component.ts')).toBe(false);
-  });
-
-  it('returns false for files that contain svg but do not end with .svg', () => {
-    expect(isSvgId('/project/svg-utils.ts')).toBe(false);
+    it('parses bare and relative import specifiers', () => {
+      expect(parseSvgImport('some-package/icon.svg?file').filePath).toBe('some-package/icon.svg');
+      expect(parseSvgImport('./icon.svg?target=dom').filePath).toBe('./icon.svg');
+    });
   });
 });
 
@@ -187,8 +185,8 @@ describe('makeSvgDtsId / parseSvgDtsId', () => {
   });
 
   it('declaration module IDs do not look like SVG imports', () => {
-    expect(isSvgId(makeSvgDtsId('/project/icon.svg', 'component'))).toBe(false);
-    expect(isSvgId(makeSvgDtsId('/project/icon.svg', 'file'))).toBe(false);
+    expect(parseModuleId(makeSvgDtsId('/project/icon.svg', 'component'), options)).toBeNull();
+    expect(parseModuleId(makeSvgDtsId('/project/icon.svg', 'file'), options)).toBeNull();
   });
 
   it('returns null for regular module IDs', () => {

@@ -1,7 +1,6 @@
 import path from 'node:path';
 import type { TransformResult, UnpluginBuildContext, UnpluginContext } from 'unplugin';
 import type { PluginState } from '../core/state.ts';
-import { isSvgId } from '../core/query.ts';
 import { generateCode } from '../codegen/index.ts';
 import { hashSvg } from '../svg/parse.ts';
 import { createSymbol, serializeSvg, serializeSvgInner } from '../svg/serialize.ts';
@@ -31,8 +30,6 @@ export function createTransformHook(
   state: PluginState,
 ): (this: UnpluginBuildContext & UnpluginContext, code: string, id: string) => TransformResult {
   return function transform(code, id) {
-    if (!isSvgId(id)) return null;
-
     const svgModule = state.modules.get(id);
     if (!svgModule) return null;
 
@@ -43,8 +40,7 @@ export function createTransformHook(
 
     // File mode - export the asset URL.
     if (svgModule.mode === 'file') {
-      const queryIndex = svgModule.id.indexOf('?');
-      const filePath = queryIndex === -1 ? svgModule.id : svgModule.id.slice(0, queryIndex);
+      const { filePath } = svgModule;
 
       if (state.isDev) {
         // Dev mode: export the file path relative to root.
@@ -94,7 +90,7 @@ export function createTransformHook(
     }
 
     const generated = generateCode({
-      target: svgModule.target ?? state.options.target,
+      target: svgModule.target,
       symbolId: svgModule.symbolId,
       viewBox: svgModule.data.viewBox,
       width: svgModule.data.width,

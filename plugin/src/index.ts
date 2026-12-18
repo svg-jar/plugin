@@ -24,7 +24,7 @@ export const SvgJarPlugin: UnpluginInstance<SvgJarOptions | undefined, false> = 
       state.reset();
     },
 
-    resolveId: createResolveIdHook(),
+    resolveId: createResolveIdHook(state),
     load: createLoadHook(state),
     transform: createTransformHook(state),
 
@@ -43,12 +43,7 @@ export const SvgJarPlugin: UnpluginInstance<SvgJarOptions | undefined, false> = 
 
         // Find all modules that imported this SVG (with any query string)
         const affectedModules = [...state.modules.entries()]
-          .filter(([, mod]) => {
-            // Match the file path portion of the module ID
-            const queryIndex = mod.id.indexOf('?');
-            const modPath = queryIndex === -1 ? mod.id : mod.id.slice(0, queryIndex);
-            return modPath === file;
-          })
+          .filter(([, mod]) => mod.filePath === file)
           .map(([id]) => server.moduleGraph.getModuleById(id))
           .filter((mod): mod is NonNullable<typeof mod> => mod != null);
 

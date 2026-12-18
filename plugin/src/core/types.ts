@@ -34,21 +34,16 @@ export interface SpriteSymbol {
 export interface SvgModule {
   /** The resolved module ID (absolute path + query). */
   id: string;
+  /** Absolute path to the .svg file, without the query string. */
+  filePath: string;
   /** Deterministic hash of the SVG content. */
   symbolId: string;
   /** Import mode derived from the query string. */
   mode: SvgImportMode;
   /** Sprite name (only meaningful when `mode === 'sprite'`). */
   spriteName: string;
-  /**
-   * Per-SVG currentColor override.
-   * - `true`  - opt-in via `?current-color`
-   * - `false` - opt-out via `?skip-current-color`
-   * - `undefined` - use the global option
-   */
-  currentColor: boolean | undefined;
-  /** Per-SVG target from `?target=<target>`, or `undefined` to use the global option. */
-  target: SvgJarTarget | undefined;
+  /** Target from `?target=<target>`, or the `target` option. */
+  target: SvgJarTarget;
   /** Parsed SVG metadata and lossless entries. */
   data: SvgData;
   /** Attributes from the root `<svg>` to set on the rendered `<svg>`, or `null` if none. */

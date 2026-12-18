@@ -1,7 +1,8 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import type { UnpluginBuildContext, UnpluginContext } from 'unplugin';
-import { isSvgId, isDtsImporter, makeSvgDtsId, parseSvgId, type SvgDtsKind } from '../core/query.ts';
+import type { PluginState } from '../core/state.ts';
+import { isDtsImporter, makeSvgDtsId, parseModuleId, type SvgDtsKind, type SvgImport } from '../core/query.ts';
 
 /**
  * Creates the `resolveId` hook function.
@@ -15,24 +16,20 @@ import { isSvgId, isDtsImporter, makeSvgDtsId, parseSvgId, type SvgDtsKind } fro
  * The query string is preserved through resolution so `load` and `transform`
  * can read import mode and per-SVG options.
  */
-export function createResolveIdHook(): (
-  this: UnpluginBuildContext & UnpluginContext,
-  id: string,
-  importer: string | undefined,
-) => string | null {
+export function createResolveIdHook(
+  state: PluginState,
+): (this: UnpluginBuildContext & UnpluginContext, id: string, importer: string | undefined) => string | null {
   return function resolveId(id, importer) {
-    if (!isSvgId(id)) return null;
+    const svgImport = parseModuleId(id, state.options);
+    if (!svgImport) return null;
 
-    // Extract query string
-    const queryIndex = id.indexOf('?');
-    const filePath = queryIndex === -1 ? id : id.slice(0, queryIndex);
-    const query = queryIndex === -1 ? '' : id.slice(queryIndex);
+    const { filePath, query } = svgImport;
 
     // SVG imports from declaration modules (rolldown-plugin-dts / tsdown
     // resolve imports from virtual `.d.ts` twins) resolve to a virtual
     // declaration module instead of the component module, so the emitted
     // `.d.ts` bundle gets type declarations rather than runtime JS.
-    const dtsKind = isDtsImporter(importer) ? getDtsKind(id) : null;
+    const dtsKind = isDtsImporter(importer) ? getDtsKind(svgImport) : null;
 
     // Relative or absolute paths - resolve and re-append query.
     if (filePath.startsWith('.') || filePath.startsWith('/')) {
@@ -55,9 +52,8 @@ export function createResolveIdHook(): (
 /**
  * Returns the kind of declaration module for an SVG import.
  */
-function getDtsKind(id: string): SvgDtsKind {
-  const { mode, target } = parseSvgId(id);
-  return mode === 'file' ? 'file' : (target ?? 'component');
+function getDtsKind({ mode, target }: SvgImport): SvgDtsKind {
+  return mode === 'file' ? 'file' : target;
 }
 
 /**
