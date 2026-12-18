@@ -49,9 +49,6 @@ export class PluginState {
   /** File-mode assets to emit in generateBundle. Keyed by module ID. */
   readonly fileAssets: Map<string, { fileName: string; source: string }> = new Map();
 
-  /** Code of the virtual SVG declaration modules, keyed by the module ID resolveId returned. */
-  readonly declarations: Map<string, string> = new Map();
-
   /** Whether the current build is a dev server (serve) vs production build. */
   isDev = false;
 
@@ -73,9 +70,6 @@ export class PluginState {
   /**
    * Resets all mutable state. Called on `buildStart` to ensure a clean
    * slate between builds (e.g. when running in watch mode).
-   *
-   * `declarations` is kept: a cached rebuild loads declaration IDs without
-   * calling `resolveId` again, and each entry depends only on its ID.
    */
   reset(): void {
     this.sprites.reset();

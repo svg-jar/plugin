@@ -2,7 +2,7 @@ import { createUnplugin, type UnpluginInstance } from 'unplugin';
 import { resolveOptions, type SvgJarOptions } from './core/options.ts';
 import { PluginState } from './core/state.ts';
 import { SVG_ID_FILTER } from './core/query.ts';
-import { createResolveIdHook, SVG_DTS_ID_FILTER } from './hooks/resolve-id.ts';
+import { createResolveIdHook } from './hooks/resolve-id.ts';
 import { createLoadHook } from './hooks/load.ts';
 import { createTransformHook } from './hooks/transform.ts';
 import { createRenderChunkHook } from './hooks/render-chunk.ts';
@@ -32,7 +32,7 @@ export const SvgJarPlugin: UnpluginInstance<SvgJarOptions | undefined, false> = 
       handler: createResolveIdHook(state),
     },
     load: {
-      filter: { id: [SVG_ID_FILTER, SVG_DTS_ID_FILTER] },
+      filter: { id: SVG_ID_FILTER },
       handler: createLoadHook(state),
     },
     transform: {

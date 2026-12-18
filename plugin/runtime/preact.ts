@@ -1,7 +1,7 @@
-import { h, type JSX } from 'preact';
+import { h, type SVGAttributes } from 'preact';
 import { useCallback } from 'preact/hooks';
 
-type SvgProps = JSX.SVGAttributes<SVGSVGElement> & {
+type SvgProps = SVGAttributes<SVGSVGElement> & {
   children?: unknown;
 };
 

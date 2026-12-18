@@ -1,11 +1,11 @@
-import fs from 'node:fs';
-import os from 'node:os';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { createResolveIdHook } from '../../src/hooks/resolve-id.ts';
-import { resolveOptions } from '../../src/core/options.ts';
+import { resolveOptions, RUNTIME_TARGETS } from '../../src/core/options.ts';
 import { PluginState } from '../../src/core/state.ts';
-import { generateDts } from '../../src/codegen/dts.ts';
+
+const CLIENT_DIR = path.resolve(import.meta.dirname, '..', '..', 'client');
 
 function createState(): PluginState {
   const state = new PluginState(resolveOptions({ target: 'dom' }));
@@ -30,79 +30,56 @@ describe('resolveId', () => {
   });
 
   describe('SVG imported from a declaration module', () => {
-    // A package with its own node_modules. Only the node_modules directory has to exist.
-    let lib: string;
-    let declarationsDir: string;
-
-    beforeAll(() => {
-      lib = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'svg-jar-resolve-id-')), 'lib');
-      fs.mkdirSync(path.join(lib, 'node_modules'), { recursive: true });
-      declarationsDir = path.join(lib, 'node_modules', '.svg-jar');
-    });
-
-    afterAll(() => {
-      fs.rmSync(path.dirname(lib), { recursive: true, force: true });
-    });
-
-    it('resolves to the declaration module of the plugin target for .d.ts, .d.mts and .d.cts importers', () => {
+    it('resolves to the declaration file of the plugin target for .d.ts, .d.mts and .d.cts importers', () => {
       const resolveId = createResolveIdHook(createState());
 
       for (const extension of ['.d.ts', '.d.mts', '.d.cts']) {
-        expect(resolveId('./icon.svg', path.join(lib, `src/index${extension}`))).toBe(
-          path.join(declarationsDir, 'svg-jar-dom.d.ts'),
+        expect(resolveId('./icon.svg', `/workspace/lib/src/index${extension}`)).toBe(
+          path.join(CLIENT_DIR, 'dom-component.d.ts'),
         );
       }
     });
 
-    it('puts the declaration module in the nearest node_modules, shared by every directory of the package', () => {
+    it('resolves imports from every directory to the same declaration file', () => {
       const resolveId = createResolveIdHook(createState());
 
-      expect(resolveId('./icon.svg', path.join(lib, 'src/index.d.ts'))).toBe(
-        path.join(declarationsDir, 'svg-jar-dom.d.ts'),
-      );
-      expect(resolveId('../icons/icon.svg', path.join(lib, 'src/nav/index.d.ts'))).toBe(
-        path.join(declarationsDir, 'svg-jar-dom.d.ts'),
+      expect(resolveId('./icon.svg', '/workspace/lib/src/index.d.ts')).toBe(
+        resolveId('../icons/icon.svg', '/workspace/lib/src/nav/index.d.ts'),
       );
     });
 
-    it('puts the declaration module in the importer directory when there is no node_modules', () => {
+    it('resolves to the declaration file of a ?target import', () => {
       const resolveId = createResolveIdHook(createState());
 
-      expect(resolveId('./icon.svg', '/workspace/lib/src/index.d.ts')).toBe('/workspace/lib/src/svg-jar-dom.d.ts');
-    });
-
-    it('resolves to the declaration module of a ?target import', () => {
-      const resolveId = createResolveIdHook(createState());
-
-      expect(resolveId('./icon.svg?target=react', path.join(lib, 'src/index.d.ts'))).toBe(
-        path.join(declarationsDir, 'svg-jar-react.d.ts'),
+      expect(resolveId('./icon.svg?target=react', '/workspace/lib/src/index.d.ts')).toBe(
+        path.join(CLIENT_DIR, 'react-component.d.ts'),
       );
     });
 
-    it('resolves ?file imports to one declaration module for every target', () => {
+    it('resolves ?file imports to one declaration file for every target', () => {
       const resolveId = createResolveIdHook(createState());
 
-      expect(resolveId('./icon.svg?file', path.join(lib, 'src/index.d.ts'))).toBe(
-        path.join(declarationsDir, 'svg-jar-file.d.ts'),
+      expect(resolveId('./icon.svg?file', '/workspace/lib/src/index.d.ts')).toBe(path.join(CLIENT_DIR, 'file.d.ts'));
+      expect(resolveId('./icon.svg?file&target=react', '/workspace/lib/src/index.d.ts')).toBe(
+        path.join(CLIENT_DIR, 'file.d.ts'),
       );
-      expect(resolveId('./icon.svg?file&target=react', path.join(lib, 'src/index.d.ts'))).toBe(
-        path.join(declarationsDir, 'svg-jar-file.d.ts'),
-      );
+    });
+
+    it('resolves to a declaration file that exists for every target', () => {
+      const resolveId = createResolveIdHook(createState());
+
+      for (const target of RUNTIME_TARGETS) {
+        const id = resolveId(`./icon.svg?target=${target}`, '/workspace/lib/src/index.d.ts');
+        expect(id && existsSync(id), target).toBe(true);
+      }
+      const fileId = resolveId('./icon.svg?file', '/workspace/lib/src/index.d.ts');
+      expect(fileId && existsSync(fileId)).toBe(true);
     });
 
     it('leaves a bare import it cannot find to other resolvers', () => {
       const resolveId = createResolveIdHook(createState());
 
-      expect(resolveId('not-installed/icon.svg', path.join(lib, 'src/index.d.ts'))).toBeNull();
-    });
-
-    it('stores the declaration code for load', () => {
-      const state = createState();
-      const resolveId = createResolveIdHook(state);
-
-      const id = resolveId('./icon.svg?unsafe-inline', path.join(lib, 'src/index.d.ts'));
-
-      expect(id && state.declarations.get(id)).toBe(generateDts('inline', 'dom'));
+      expect(resolveId('not-installed/icon.svg', '/workspace/lib/src/index.d.ts')).toBeNull();
     });
   });
 });

@@ -47,11 +47,6 @@ export function createLoadHook(
   state: PluginState,
 ): (this: UnpluginBuildContext & UnpluginContext, id: string) => Promise<string | null> {
   return async function load(id) {
-    // Virtual SVG declaration modules, created by resolveId for imports
-    // from `.d.ts` modules.
-    const declaration = state.declarations.get(id);
-    if (declaration) return declaration;
-
     const svgImport = parseModuleId(id, state.options);
     if (!svgImport) return null;
 
