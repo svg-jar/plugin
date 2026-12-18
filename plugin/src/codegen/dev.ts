@@ -1,5 +1,6 @@
 import type { SvgJarTarget } from '../core/options.ts';
 import { RUNTIME_PATHS } from '../core/constants.ts';
+import { outerViewBox } from './view-box.ts';
 
 /**
  * Generates JS module code for inline (`?unsafe-inline`) imports.
@@ -75,6 +76,6 @@ export function generateDevSprite(
 
   return [
     `import { createSvgInline } from '${runtimePath}';`,
-    `export default /*#__PURE__*/ createSvgInline(${JSON.stringify(viewBox)}, ${JSON.stringify(width)}, ${JSON.stringify(height)}, ${JSON.stringify(inner)}, ${JSON.stringify(rootAttrs)});`,
+    `export default /*#__PURE__*/ createSvgInline(${JSON.stringify(outerViewBox(viewBox))}, ${JSON.stringify(width)}, ${JSON.stringify(height)}, ${JSON.stringify(inner)}, ${JSON.stringify(rootAttrs)});`,
   ].join('\n');
 }

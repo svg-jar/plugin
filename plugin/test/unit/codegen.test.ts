@@ -129,6 +129,12 @@ describe('generateCode', () => {
       expect(code).toContain('<use href=\\"#abc12345\\"/>');
     });
 
+    it('starts the outer viewBox at 0,0, because the symbol keeps the source viewBox', () => {
+      const code = generateCode(ctx({ isDev: true, viewBox: '0 -960 960 960', width: null, height: null }));
+
+      expect(code).toContain('createSvgInline("0 0 960 960"');
+    });
+
     it('does not contain a sprite placeholder', () => {
       const code = generateCode(ctx({ isDev: true }));
       const placeholder = makePlaceholder('abc12345');
