@@ -28,6 +28,9 @@ export function createResolveIdHook(state: PluginState): (id: string, importer: 
     const svgImport = parseModuleId(id, state.options);
     if (!svgImport) return null;
 
+    const filePath = resolveFilePath(svgImport.filePath, importer);
+    if (!filePath) return null;
+
     // With tsdown's `dts: true`, rolldown-plugin-dts generates a `.d.ts` module
     // for each source file and bundles those too. A generated `.d.ts` keeps the
     // SVG imports its exports depend on, so they arrive here with a `.d.ts`
@@ -35,23 +38,23 @@ export function createResolveIdHook(state: PluginState): (id: string, importer: 
     // gets types instead of the component's runtime JS.
     if (isDtsImporter(importer)) return resolveDeclaration(state, svgImport, importer);
 
-    const { filePath, query } = svgImport;
-
-    // Relative or absolute paths - resolve and re-append query.
-    if (filePath.startsWith('.') || filePath.startsWith('/')) {
-      if (!importer) return null;
-      return path.resolve(path.dirname(importer), filePath) + query;
-    }
-
-    // Bare specifier - try naive node_modules resolution.
-    // This bypasses package.json `exports` which often doesn't include .svg files.
-    if (importer) {
-      const resolved = resolveFromNodeModules(filePath, path.dirname(importer));
-      if (resolved) return resolved + query;
-    }
-
-    return null;
+    // Re-append the query so `load` and `transform` can read it.
+    return filePath + svgImport.query;
   };
+}
+
+/**
+ * Returns the absolute path of an imported SVG file, or `null` when the
+ * plugin cannot find it, so other resolvers can try.
+ *
+ * Relative and absolute paths resolve against the importer. Bare specifiers
+ * use a naive node_modules lookup that bypasses package.json `exports`,
+ * which often doesn't include .svg files.
+ */
+function resolveFilePath(filePath: string, importer: string | undefined): string | null {
+  if (!importer) return null;
+  if (filePath.startsWith('.') || filePath.startsWith('/')) return path.resolve(path.dirname(importer), filePath);
+  return resolveFromNodeModules(filePath, path.dirname(importer));
 }
 
 /**

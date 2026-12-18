@@ -65,6 +65,12 @@ describe('resolveId', () => {
       );
     });
 
+    it('leaves a bare import it cannot find to other resolvers', () => {
+      const resolveId = createResolveIdHook(createState());
+
+      expect(resolveId('not-installed/icon.svg', '/workspace/lib/src/index.d.ts')).toBeNull();
+    });
+
     it('stores the declaration code for load', () => {
       const state = createState();
       const resolveId = createResolveIdHook(state);
