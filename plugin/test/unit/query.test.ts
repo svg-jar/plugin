@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { parseModuleId, isDtsImporter, makeSvgDtsId, parseSvgDtsId, type SvgImport } from '../../src/core/query.ts';
+import { SVG_ID_FILTER } from '../../src/core/constants.ts';
 import { resolveOptions, type SvgJarTarget } from '../../src/core/options.ts';
 
 const TARGETS: SvgJarTarget[] = ['dom', 'ember', 'react', 'preact', 'vue', 'solid', 'web-component'];
@@ -143,6 +144,33 @@ describe('parseModuleId', () => {
       expect(parseSvgImport('some-package/icon.svg?file').filePath).toBe('some-package/icon.svg');
       expect(parseSvgImport('./icon.svg?target=dom').filePath).toBe('./icon.svg');
     });
+  });
+});
+
+describe('SVG_ID_FILTER', () => {
+  const ids = [
+    '/project/icon.svg',
+    '/project/icon.svg?unsafe-inline&target=dom',
+    './icon.svg?file',
+    'some-package/icon.svg',
+    '/project/icon.svg?sprite=a.svg',
+    '/project/icon.png',
+    '/project/svg-utils.ts',
+    '/project/icon.svg.ts',
+    '/project/icons.svg/index.ts',
+    '/project/page.ts?raw=icon.svg',
+  ];
+
+  it('matches every ID that parseModuleId accepts', () => {
+    for (const id of ids) {
+      if (parseModuleId(id, options)) expect(SVG_ID_FILTER.test(id), id).toBe(true);
+    }
+  });
+
+  it('does not match IDs that are not .svg files', () => {
+    expect(SVG_ID_FILTER.test('/project/icon.png')).toBe(false);
+    expect(SVG_ID_FILTER.test('/project/icon.svg.ts')).toBe(false);
+    expect(SVG_ID_FILTER.test('/project/icons.svg/index.ts')).toBe(false);
   });
 });
 

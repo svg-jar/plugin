@@ -12,6 +12,19 @@ export const RUNTIME_PATHS = {
 } as const;
 
 /**
+ * Matches every module ID that `parseModuleId` accepts: a `.svg` file with
+ * or without a query string. Used as the hook filter so bundlers can skip
+ * calling the hooks for other modules.
+ */
+export const SVG_ID_FILTER: RegExp = /\.svg(?:\?|$)/;
+
+/**
+ * Matches the suffix of a virtual declaration module ID: `.svg-jar.d.ts`,
+ * `.svg-jar-file.d.ts` or `.svg-jar-<target>.d.ts`.
+ */
+export const SVG_DTS_SUFFIX: RegExp = /\.svg-jar(?:-([a-z-]+))?\.d\.ts$/;
+
+/**
  * Root `<svg>` attributes passed to the rendered `<svg>` by default.
  * These are presentation attributes that the children of the root inherit.
  */

@@ -1,6 +1,7 @@
 import { createUnplugin, type UnpluginInstance } from 'unplugin';
 import { resolveOptions, type SvgJarOptions } from './core/options.ts';
 import { PluginState } from './core/state.ts';
+import { SVG_DTS_SUFFIX, SVG_ID_FILTER } from './core/constants.ts';
 import { createResolveIdHook } from './hooks/resolve-id.ts';
 import { createLoadHook } from './hooks/load.ts';
 import { createTransformHook } from './hooks/transform.ts';
@@ -24,9 +25,20 @@ export const SvgJarPlugin: UnpluginInstance<SvgJarOptions | undefined, false> = 
       state.reset();
     },
 
-    resolveId: createResolveIdHook(state),
-    load: createLoadHook(state),
-    transform: createTransformHook(state),
+    // Rolldown, Vite and Rollup >= 4.40 apply these filters natively and skip
+    // the JS call for other modules. unplugin applies them for other bundlers.
+    resolveId: {
+      filter: { id: SVG_ID_FILTER },
+      handler: createResolveIdHook(state),
+    },
+    load: {
+      filter: { id: [SVG_ID_FILTER, SVG_DTS_SUFFIX] },
+      handler: createLoadHook(state),
+    },
+    transform: {
+      filter: { id: SVG_ID_FILTER },
+      handler: createTransformHook(state),
+    },
 
     // Rollup/Vite-specific hooks for sprite assembly
     vite: {

@@ -1,4 +1,4 @@
-import { RUNTIME_PATHS } from './constants.ts';
+import { RUNTIME_PATHS, SVG_DTS_SUFFIX } from './constants.ts';
 import type { ResolvedOptions, SvgJarTarget } from './options.ts';
 
 /**
@@ -116,12 +116,6 @@ export function parseModuleId(id: string, options: ResolvedOptions): SvgImport |
  * - a target      - sprite/inline imports with `?target=<target>`
  */
 export type SvgDtsKind = 'component' | 'file' | SvgJarTarget;
-
-/**
- * Matches the suffix of a virtual declaration module ID: `.svg-jar.d.ts`,
- * `.svg-jar-file.d.ts` or `.svg-jar-<target>.d.ts`.
- */
-const SVG_DTS_SUFFIX = /\.svg-jar(?:-([a-z-]+))?\.d\.ts$/;
 
 /**
  * Returns true if the importer is a declaration module (`.d.ts`, `.d.mts`,
