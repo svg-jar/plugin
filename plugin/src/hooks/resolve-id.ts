@@ -6,7 +6,7 @@ import { generateDts } from '../codegen/dts.ts';
 
 /**
  * Matches the virtual declaration module IDs that {@link resolveDeclaration}
- * creates (`<root>/svg-jar-<target>.d.ts` or `<root>/svg-jar-file.d.ts`).
+ * creates (`<dir>/svg-jar-<target>.d.ts` or `<dir>/svg-jar-file.d.ts`).
  * Used as part of the `load` hook filter.
  */
 export const SVG_DTS_ID_FILTER: RegExp = /svg-jar-[a-z-]+\.d\.ts$/;
@@ -33,7 +33,7 @@ export function createResolveIdHook(state: PluginState): (id: string, importer: 
     // SVG imports its exports depend on, so they arrive here with a `.d.ts`
     // importer. They resolve to a declaration module, so the bundled `.d.ts`
     // gets types instead of the component's runtime JS.
-    if (isDtsImporter(importer)) return resolveDeclaration(state, svgImport);
+    if (isDtsImporter(importer)) return resolveDeclaration(state, svgImport, importer);
 
     const { filePath, query } = svgImport;
 
@@ -58,24 +58,27 @@ export function createResolveIdHook(state: PluginState): (id: string, importer: 
  * Returns true if the importer is a declaration module (`.d.ts`, `.d.mts`
  * or `.d.cts`).
  */
-function isDtsImporter(importer: string | undefined): boolean {
+function isDtsImporter(importer: string | undefined): importer is string {
   return importer != null && /\.d\.[cm]?ts$/.test(importer);
 }
 
 /**
  * Returns the ID of the virtual declaration module for an SVG import, and
  * stores its code for `load`. The type depends only on the mode and target,
- * so every import with the same type shares one module, whatever the file.
+ * so every import with the same type from the same directory shares one
+ * module, whatever the file.
  *
  * The ID must be an absolute path ending in `.d.ts`, or rolldown-plugin-dts
- * does not treat the module as declaration code.
+ * does not treat the module as declaration code. It sits in the importer's
+ * directory so the `@svg-jar/plugin/types/<target>` import resolves from the
+ * importer's package, not from wherever the build runs.
  *
  * @example
- *   resolveDeclaration(state, svgImport)
- *   // → '/project/svg-jar-dom.d.ts' or '/project/svg-jar-file.d.ts'
+ *   resolveDeclaration(state, svgImport, '/project/src/index.d.ts')
+ *   // → '/project/src/svg-jar-dom.d.ts' or '/project/src/svg-jar-file.d.ts'
  */
-function resolveDeclaration(state: PluginState, { mode, target }: SvgImport): string {
-  const id = path.join(state.root, `svg-jar-${mode === 'file' ? 'file' : target}.d.ts`);
+function resolveDeclaration(state: PluginState, { mode, target }: SvgImport, importer: string): string {
+  const id = path.join(path.dirname(importer), `svg-jar-${mode === 'file' ? 'file' : target}.d.ts`);
   state.declarations.set(id, generateDts(mode, target));
   return id;
 }
