@@ -22,10 +22,11 @@ export function makeRuntimePath(target: SvgJarTarget): string {
 export const SVG_ID_FILTER: RegExp = /\.svg(?:\?|$)/;
 
 /**
- * Matches the suffix of a virtual declaration module ID: `.svg-jar.d.ts`,
- * `.svg-jar-file.d.ts` or `.svg-jar-<target>.d.ts`.
+ * Matches the virtual declaration module IDs that `resolveId` creates
+ * (`<root>/svg-jar-<target>.d.ts` or `<root>/svg-jar-file.d.ts`). Used as
+ * part of the `load` hook filter.
  */
-export const SVG_DTS_SUFFIX: RegExp = /\.svg-jar(?:-([a-z-]+))?\.d\.ts$/;
+export const SVG_DTS_ID_FILTER: RegExp = /svg-jar-[a-z-]+\.d\.ts$/;
 
 /**
  * Root `<svg>` attributes passed to the rendered `<svg>` by default.

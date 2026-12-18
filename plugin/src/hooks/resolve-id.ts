@@ -1,8 +1,8 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import type { UnpluginBuildContext, UnpluginContext } from 'unplugin';
 import type { PluginState } from '../core/state.ts';
-import { isDtsImporter, makeSvgDtsId, parseModuleId, type SvgDtsKind, type SvgImport } from '../core/query.ts';
+import { parseModuleId, type SvgImport } from '../core/query.ts';
+import { generateDts } from '../codegen/dts.ts';
 
 /**
  * Creates the `resolveId` hook function.
@@ -16,33 +16,31 @@ import { isDtsImporter, makeSvgDtsId, parseModuleId, type SvgDtsKind, type SvgIm
  * The query string is preserved through resolution so `load` and `transform`
  * can read import mode and per-SVG options.
  */
-export function createResolveIdHook(
-  state: PluginState,
-): (this: UnpluginBuildContext & UnpluginContext, id: string, importer: string | undefined) => string | null {
+export function createResolveIdHook(state: PluginState): (id: string, importer: string | undefined) => string | null {
   return function resolveId(id, importer) {
     const svgImport = parseModuleId(id, state.options);
     if (!svgImport) return null;
 
-    const { filePath, query } = svgImport;
+    // With tsdown's `dts: true`, rolldown-plugin-dts generates a `.d.ts` module
+    // for each source file and bundles those too. A generated `.d.ts` keeps the
+    // SVG imports its exports depend on, so they arrive here with a `.d.ts`
+    // importer. They resolve to a declaration module, so the bundled `.d.ts`
+    // gets types instead of the component's runtime JS.
+    if (isDtsImporter(importer)) return resolveDeclaration(state, svgImport);
 
-    // SVG imports from declaration modules (rolldown-plugin-dts / tsdown
-    // resolve imports from virtual `.d.ts` twins) resolve to a virtual
-    // declaration module instead of the component module, so the emitted
-    // `.d.ts` bundle gets type declarations rather than runtime JS.
-    const dtsKind = isDtsImporter(importer) ? getDtsKind(svgImport) : null;
+    const { filePath, query } = svgImport;
 
     // Relative or absolute paths - resolve and re-append query.
     if (filePath.startsWith('.') || filePath.startsWith('/')) {
       if (!importer) return null;
-      const resolved = path.resolve(path.dirname(importer), filePath);
-      return dtsKind ? makeSvgDtsId(resolved, dtsKind) : resolved + query;
+      return path.resolve(path.dirname(importer), filePath) + query;
     }
 
     // Bare specifier - try naive node_modules resolution.
     // This bypasses package.json `exports` which often doesn't include .svg files.
     if (importer) {
       const resolved = resolveFromNodeModules(filePath, path.dirname(importer));
-      if (resolved) return dtsKind ? makeSvgDtsId(resolved, dtsKind) : resolved + query;
+      if (resolved) return resolved + query;
     }
 
     return null;
@@ -50,10 +48,29 @@ export function createResolveIdHook(
 }
 
 /**
- * Returns the kind of declaration module for an SVG import.
+ * Returns true if the importer is a declaration module (`.d.ts`, `.d.mts`
+ * or `.d.cts`).
  */
-function getDtsKind({ mode, target }: SvgImport): SvgDtsKind {
-  return mode === 'file' ? 'file' : target;
+function isDtsImporter(importer: string | undefined): boolean {
+  return importer != null && /\.d\.[cm]?ts$/.test(importer);
+}
+
+/**
+ * Returns the ID of the virtual declaration module for an SVG import, and
+ * stores its code for `load`. The type depends only on the mode and target,
+ * so every import with the same type shares one module, whatever the file.
+ *
+ * The ID must be an absolute path ending in `.d.ts`, or rolldown-plugin-dts
+ * does not treat the module as declaration code.
+ *
+ * @example
+ *   resolveDeclaration(state, svgImport)
+ *   // → '/project/svg-jar-dom.d.ts' or '/project/svg-jar-file.d.ts'
+ */
+function resolveDeclaration(state: PluginState, { mode, target }: SvgImport): string {
+  const id = path.join(state.root, `svg-jar-${mode === 'file' ? 'file' : target}.d.ts`);
+  state.declarations.set(id, generateDts(mode, target));
+  return id;
 }
 
 /**

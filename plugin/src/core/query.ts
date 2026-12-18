@@ -1,4 +1,4 @@
-import { RUNTIME_TARGETS, SVG_DTS_SUFFIX } from './constants.ts';
+import { RUNTIME_TARGETS } from './constants.ts';
 import type { ResolvedOptions } from './options.ts';
 import type { SvgJarTarget } from './types.ts';
 
@@ -107,57 +107,4 @@ export function parseModuleId(id: string, options: ResolvedOptions): SvgImport |
     currentColor,
     target: parseTarget(params, id) ?? options.target,
   };
-}
-
-/**
- * The shape of a virtual SVG declaration module.
- *
- * - `'component'` - sprite/inline imports (default export is a component)
- * - `'file'`      - `?file` imports (default export is a URL string)
- * - a target      - sprite/inline imports with `?target=<target>`
- */
-export type SvgDtsKind = 'component' | 'file' | SvgJarTarget;
-
-/**
- * Returns true if the importer is a declaration module (`.d.ts`, `.d.mts`,
- * `.d.cts`). Declaration bundlers like rolldown-plugin-dts (used by tsdown)
- * resolve imports from virtual `.d.ts` twins of the source modules; SVG
- * imports from those need declaration code, not component code.
- */
-export function isDtsImporter(importer: string | undefined): boolean {
-  return importer != null && /\.d\.[cm]?ts$/.test(importer);
-}
-
-/**
- * Builds the module ID for a virtual SVG declaration module.
- *
- * The ID must end in `.d.ts` so declaration bundlers treat the module as
- * declaration code. The query string is dropped - all component-shaped
- * imports of the same file for the same target share one type, so they
- * dedupe naturally.
- *
- * @example
- *   makeSvgDtsId('/project/icon.svg', 'component')
- *   // → '/project/icon.svg.svg-jar.d.ts'
- *
- * @example
- *   makeSvgDtsId('/project/icon.svg', 'dom')
- *   // → '/project/icon.svg.svg-jar-dom.d.ts'
- */
-export function makeSvgDtsId(filePath: string, kind: SvgDtsKind): string {
-  return `${filePath}.svg-jar${kind === 'component' ? '' : `-${kind}`}.d.ts`;
-}
-
-/**
- * Parses a virtual SVG declaration module ID created by {@link makeSvgDtsId}.
- *
- * @returns The declaration kind, or `null` if the ID is not a virtual
- *          SVG declaration module.
- */
-export function parseSvgDtsId(id: string): SvgDtsKind | null {
-  const match = SVG_DTS_SUFFIX.exec(id);
-  if (!match) return null;
-
-  const kind = match[1] ?? 'component';
-  return kind === 'component' || kind === 'file' || isTarget(kind) ? kind : null;
 }

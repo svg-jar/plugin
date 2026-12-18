@@ -1,73 +1,38 @@
 import { describe, it, expect } from 'vitest';
 import { generateDts } from '../../src/codegen/dts.ts';
+import packageJson from '../../package.json' with { type: 'json' };
 import { RUNTIME_TARGETS } from '../../src/core/constants.ts';
 
 describe('generateDts', () => {
   it('generates a URL string declaration for file mode regardless of target', () => {
     for (const target of RUNTIME_TARGETS) {
-      expect(generateDts(target, 'file')).toMatchInlineSnapshot(`
+      expect(generateDts('file', target)).toMatchInlineSnapshot(`
         "declare const url: string;
         export default url;"
       `);
     }
   });
 
-  it('uses the target of a ?target import in place of the plugin target', () => {
-    expect(generateDts('ember', 'dom')).toBe(generateDts('dom', 'component'));
-  });
-
-  it('generates a dom component declaration', () => {
-    expect(generateDts('dom', 'component')).toMatchInlineSnapshot(`
-      "import type { SvgOptions } from '@svg-jar/plugin/runtime/dom';
-      declare const component: (options?: SvgOptions) => SVGSVGElement;
-      export default component;"
-    `);
-  });
-
-  it('generates an ember component declaration', () => {
-    expect(generateDts('ember', 'component')).toMatchInlineSnapshot(`
-      "import type { ComponentLike } from '@glint/template';
-      declare const Component: ComponentLike<{ Element: SVGSVGElement; Blocks: { default: [] } }>;
+  it('declares a component with the SvgComponent type of the target', () => {
+    expect(generateDts('sprite', 'react')).toMatchInlineSnapshot(`
+      "import type { SvgComponent } from '@svg-jar/plugin/types/react';
+      declare const Component: SvgComponent;
       export default Component;"
     `);
   });
 
-  it('generates a react component declaration', () => {
-    expect(generateDts('react', 'component')).toMatchInlineSnapshot(`
-      "import type { FC, SVGAttributes, ReactNode } from 'react';
-      declare const Component: FC<SVGAttributes<SVGSVGElement> & { children?: ReactNode }>;
-      export default Component;"
-    `);
+  it('declares sprite and inline imports the same way', () => {
+    for (const target of RUNTIME_TARGETS) {
+      expect(generateDts('inline', target)).toBe(generateDts('sprite', target));
+    }
   });
 
-  it('generates a preact component declaration', () => {
-    expect(generateDts('preact', 'component')).toMatchInlineSnapshot(`
-      "import type { FunctionComponent, JSX } from 'preact';
-      declare const Component: FunctionComponent<JSX.SVGAttributes<SVGSVGElement>>;
-      export default Component;"
-    `);
-  });
+  it('imports the type from a path the package exports for every target', () => {
+    const exportPaths = Object.keys(packageJson.exports);
 
-  it('generates a vue component declaration', () => {
-    expect(generateDts('vue', 'component')).toMatchInlineSnapshot(`
-      "import type { Component } from 'vue';
-      declare const component: Component;
-      export default component;"
-    `);
-  });
-
-  it('generates a solid component declaration', () => {
-    expect(generateDts('solid', 'component')).toMatchInlineSnapshot(`
-      "import type { Component, JSX, ParentProps } from 'solid-js';
-      declare const component: Component<ParentProps<JSX.SvgSVGAttributes<SVGSVGElement>>>;
-      export default component;"
-    `);
-  });
-
-  it('generates a web-component declaration', () => {
-    expect(generateDts('web-component', 'component')).toMatchInlineSnapshot(`
-      "declare const ElementClass: typeof HTMLElement;
-      export default ElementClass;"
-    `);
+    for (const target of RUNTIME_TARGETS) {
+      const [, specifier] = /from '([^']+)'/.exec(generateDts('sprite', target)) ?? [];
+      expect(exportPaths).toContain(specifier?.replace('@svg-jar/plugin', '.'));
+    }
   });
 });

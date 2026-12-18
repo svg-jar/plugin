@@ -2,8 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { UnpluginBuildContext, UnpluginContext } from 'unplugin';
 import type { PluginState } from '../core/state.ts';
-import { parseModuleId, parseSvgDtsId } from '../core/query.ts';
-import { generateDts } from '../codegen/dts.ts';
+import { parseModuleId } from '../core/query.ts';
 import { parseSvg, hashSvg, findRootAttrs } from '../svg/parse.ts';
 import { optimizeSvg } from '../svg/optimize.ts';
 import { applyCurrentColor, stripDimensions, findEmbeddedRefs } from '../svg/transform.ts';
@@ -48,10 +47,10 @@ export function createLoadHook(
   state: PluginState,
 ): (this: UnpluginBuildContext & UnpluginContext, id: string) => Promise<string | null> {
   return async function load(id) {
-    // Virtual SVG declaration modules (created by resolveId for imports
-    // from `.d.ts` modules) load as declaration code for the target.
-    const dtsKind = parseSvgDtsId(id);
-    if (dtsKind) return generateDts(state.options.target, dtsKind);
+    // Virtual SVG declaration modules, created by resolveId for imports
+    // from `.d.ts` modules.
+    const declaration = state.declarations.get(id);
+    if (declaration) return declaration;
 
     const svgImport = parseModuleId(id, state.options);
     if (!svgImport) return null;

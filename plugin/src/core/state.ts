@@ -20,6 +20,9 @@ export class PluginState {
   /** File-mode assets to emit in generateBundle. Keyed by module ID. */
   readonly fileAssets: Map<string, { fileName: string; source: string }> = new Map();
 
+  /** Code of the virtual SVG declaration modules, keyed by the module ID resolveId returned. */
+  readonly declarations: Map<string, string> = new Map();
+
   /** Whether the current build is a dev server (serve) vs production build. */
   isDev = false;
 
@@ -46,5 +49,6 @@ export class PluginState {
     this.sprites.reset();
     this.modules.clear();
     this.fileAssets.clear();
+    this.declarations.clear();
   }
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseModuleId, isDtsImporter, makeSvgDtsId, parseSvgDtsId, type SvgImport } from '../../src/core/query.ts';
+import { parseModuleId, type SvgImport } from '../../src/core/query.ts';
 import { RUNTIME_TARGETS, SVG_ID_FILTER } from '../../src/core/constants.ts';
 import { resolveOptions } from '../../src/core/options.ts';
 
@@ -169,56 +169,5 @@ describe('SVG_ID_FILTER', () => {
     expect(SVG_ID_FILTER.test('/project/icon.png')).toBe(false);
     expect(SVG_ID_FILTER.test('/project/icon.svg.ts')).toBe(false);
     expect(SVG_ID_FILTER.test('/project/icons.svg/index.ts')).toBe(false);
-  });
-});
-
-describe('isDtsImporter', () => {
-  it('returns true for .d.ts, .d.mts, and .d.cts importers', () => {
-    expect(isDtsImporter('/project/src/index.d.ts')).toBe(true);
-    expect(isDtsImporter('/project/src/index.d.mts')).toBe(true);
-    expect(isDtsImporter('/project/src/index.d.cts')).toBe(true);
-  });
-
-  it('returns false for source modules and missing importers', () => {
-    expect(isDtsImporter('/project/src/index.ts')).toBe(false);
-    expect(isDtsImporter('/project/src/index.js')).toBe(false);
-    expect(isDtsImporter(undefined)).toBe(false);
-  });
-});
-
-describe('makeSvgDtsId / parseSvgDtsId', () => {
-  it('round-trips a component declaration module ID', () => {
-    const id = makeSvgDtsId('/project/icon.svg', 'component');
-
-    expect(id).toBe('/project/icon.svg.svg-jar.d.ts');
-    expect(parseSvgDtsId(id)).toBe('component');
-  });
-
-  it('round-trips a declaration module ID for each target', () => {
-    for (const target of RUNTIME_TARGETS) {
-      const id = makeSvgDtsId('/project/icon.svg', target);
-
-      expect(id).toBe(`/project/icon.svg.svg-jar-${target}.d.ts`);
-      expect(parseSvgDtsId(id)).toBe(target);
-    }
-  });
-
-  it('round-trips a file declaration module ID', () => {
-    const id = makeSvgDtsId('/project/icon.svg', 'file');
-
-    expect(id).toBe('/project/icon.svg.svg-jar-file.d.ts');
-    expect(parseSvgDtsId(id)).toBe('file');
-  });
-
-  it('declaration module IDs do not look like SVG imports', () => {
-    expect(parseModuleId(makeSvgDtsId('/project/icon.svg', 'component'), options)).toBeNull();
-    expect(parseModuleId(makeSvgDtsId('/project/icon.svg', 'file'), options)).toBeNull();
-  });
-
-  it('returns null for regular module IDs', () => {
-    expect(parseSvgDtsId('/project/icon.svg')).toBeNull();
-    expect(parseSvgDtsId('/project/icon.svg?file')).toBeNull();
-    expect(parseSvgDtsId('/project/src/index.d.ts')).toBeNull();
-    expect(parseSvgDtsId('/project/icon.svg.svg-jar-other.d.ts')).toBeNull();
   });
 });
