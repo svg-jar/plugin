@@ -12,7 +12,7 @@ const BASE_CTX: CodegenContext = {
   mode: 'sprite',
   isDev: false,
   isEmbedded: false,
-  svgMarkup: '<svg viewBox="0 0 24 24"><path d="M0 0"/></svg>',
+  svgMarkup: '<path d="M0 0"/>',
   symbolMarkup: '<symbol id="abc12345" viewBox="0 0 24 24"><path d="M0 0"/></symbol>',
   refSymbols: [],
   rootAttrs: null,
@@ -99,7 +99,7 @@ describe('generateCode', () => {
     it('passes them as the last createSvgInline argument in inline mode', () => {
       const code = generateCode(ctx({ mode: 'inline', rootAttrs: ROOT_ATTRS }));
 
-      expect(code).toContain(`<path d=\\"M0 0\\"/></svg>", ${ROOT_ATTRS_JSON});`);
+      expect(code).toContain(`<path d=\\"M0 0\\"/>", ${ROOT_ATTRS_JSON});`);
     });
 
     it('passes null when there are none', () => {

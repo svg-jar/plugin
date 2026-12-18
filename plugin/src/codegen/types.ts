@@ -25,7 +25,7 @@ export interface CodegenContext {
    * than an external asset path.
    */
   isEmbedded: boolean;
-  /** Full SVG markup string (for inline mode). */
+  /** The children of the root `<svg>`, without the `<svg>` element itself (for inline mode). */
   svgMarkup: string;
   /** The SVG content as a `<symbol>` element string (for dev sprite mode). */
   symbolMarkup: string;

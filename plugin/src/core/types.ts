@@ -53,10 +53,6 @@ export interface SvgModule {
   data: SvgData;
   /** Attributes from the root `<svg>` to set on the rendered `<svg>`, or `null` if none. */
   rootAttrs: Record<string, string> | null;
-  /** Inner SVG content (children of `<svg>`, no root wrapper). Used by codegen. */
-  svgMarkup: string;
-  /** Full SVG document string (with root `<svg>`). Used for file asset emission. */
-  svgSource: string;
   /**
    * Module IDs of SVGs referenced via `<use href>` inside this SVG.
    * Used in dev mode to embed referenced symbols inline. Empty when

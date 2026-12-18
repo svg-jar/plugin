@@ -7,7 +7,7 @@ import { generateDts } from '../codegen/dts.ts';
 import { parseSvg, hashSvg, findRootAttrs } from '../svg/parse.ts';
 import { optimizeSvg } from '../svg/optimize.ts';
 import { applyCurrentColor, stripDimensions, findEmbeddedRefs } from '../svg/transform.ts';
-import { createSymbol, serializeSvg, serializeSvgInner } from '../svg/serialize.ts';
+import { createSymbol } from '../svg/serialize.ts';
 
 /**
  * Subset of Rollup's `PluginContext` that provides module resolution.
@@ -143,10 +143,6 @@ export function createLoadHook(
       state.sprites.addSymbol(spriteName, { symbolId, entries: [symbolEntry], metadata: data }, isEmbedded);
     }
 
-    // Serialize inner content (no root <svg>) for codegen, and full SVG for file emission.
-    const svgMarkup = serializeSvgInner(data.entries);
-    const svgSource = serializeSvg(data.entries);
-
     // Store the module for transform to consume
     state.modules.set(id, {
       id,
@@ -157,8 +153,6 @@ export function createLoadHook(
       target: parsed.target,
       data,
       rootAttrs,
-      svgMarkup,
-      svgSource,
       useRefs,
     });
 

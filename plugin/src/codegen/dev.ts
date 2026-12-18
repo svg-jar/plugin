@@ -6,18 +6,18 @@ import { outerViewBox } from './view-box.ts';
  * Generates JS module code for inline (`?unsafe-inline`) imports.
  *
  * The generated code imports `createSvgInline` from the framework runtime and
- * exports a component that embeds the full SVG markup. Used for inline mode
- * in both dev and prod.
+ * exports a component that embeds the SVG markup. Used for inline mode in
+ * both dev and prod.
  *
  * @param target    Framework target.
  * @param viewBox   The `viewBox` attribute value.
  * @param width     The `width` attribute value.
  * @param height    The `height` attribute value.
- * @param svgMarkup The full SVG markup string.
+ * @param svgMarkup The children of the root `<svg>`, without the `<svg>` element itself.
  * @param rootAttrs Attributes for the rendered `<svg>`, or `null` if none.
  *
  * @example
- *   generateDev('dom', '0 0 24 24', '24', '24', '<svg>...</svg>')
+ *   generateDev('dom', '0 0 24 24', '24', '24', '<path d="M0 0"/>')
  *   // → "import { createSvgInline } from '...'; export default /*#__PURE__* / createSvgInline(...);"
  */
 export function generateDev(
