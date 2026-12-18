@@ -1,6 +1,35 @@
-import type { ResolvedOptions } from './options.ts';
-import type { SvgModule } from './types.ts';
+import type { ResolvedOptions, SvgJarTarget } from './options.ts';
+import type { SvgImportMode } from './query.ts';
+import type { SvgData } from '../svg/parse.ts';
 import { SpriteRegistry } from './sprite-registry.ts';
+
+/**
+ * Per-import metadata created by the `load` hook and consumed by `transform`.
+ */
+export interface SvgModule {
+  /** The resolved module ID (absolute path + query). */
+  id: string;
+  /** Absolute path to the .svg file, without the query string. */
+  filePath: string;
+  /** Deterministic hash of the SVG content. */
+  symbolId: string;
+  /** Import mode derived from the query string. */
+  mode: SvgImportMode;
+  /** Sprite name (only meaningful when `mode === 'sprite'`). */
+  spriteName: string;
+  /** Target from `?target=<target>`, or the `target` option. */
+  target: SvgJarTarget;
+  /** Parsed SVG metadata and lossless entries. */
+  data: SvgData;
+  /** Attributes from the root `<svg>` to set on the rendered `<svg>`, or `null` if none. */
+  rootAttrs: Record<string, string> | null;
+  /**
+   * Module IDs of SVGs referenced via `<use href>` inside this SVG.
+   * Used in dev mode to embed referenced symbols inline. Empty when
+   * there are no embedded SVG refs.
+   */
+  useRefs: string[];
+}
 
 /**
  * Shared state passed to each hook module. Encapsulates all mutable
