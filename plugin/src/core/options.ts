@@ -9,8 +9,12 @@ export type SvgJarTarget = (typeof RUNTIME_TARGETS)[number];
 /**
  * Root `<svg>` attributes passed to the rendered `<svg>` by default.
  * These are presentation attributes that the children of the root inherit.
+ * Spread it into the `rootAttributes` option to add to the defaults.
+ *
+ * @example
+ *   svgJar({ rootAttributes: [...defaultRootAttributes, 'aria-hidden'] })
  */
-const DEFAULT_ROOT_ATTRIBUTES: readonly string[] = [
+export const defaultRootAttributes: readonly string[] = Object.freeze([
   'fill',
   'fill-opacity',
   'fill-rule',
@@ -25,7 +29,7 @@ const DEFAULT_ROOT_ATTRIBUTES: readonly string[] = [
   'clip-rule',
   'opacity',
   'color',
-];
+]);
 
 /**
  * Plugin options for @svg-jar/plugin.
@@ -56,11 +60,12 @@ export interface SvgJarOptions {
    *
    * The default list holds the presentation attributes that children
    * inherit, such as `fill`, `stroke` and `stroke-width`. A list given
-   * here replaces the default list. An empty list copies nothing.
+   * here replaces the default list, which is exported as
+   * `defaultRootAttributes`. An empty list copies nothing.
    *
    * @example
    * // Also copy aria-hidden from each source file
-   * svgJar({ rootAttributes: ['fill', 'stroke', 'stroke-width', 'aria-hidden'] })
+   * svgJar({ rootAttributes: [...defaultRootAttributes, 'aria-hidden'] })
    */
   rootAttributes?: string[];
 
@@ -150,7 +155,7 @@ export function resolveOptions(options: SvgJarOptions = {}): ResolvedOptions {
     svgo: options.svgo ?? true,
     defaultSprite: options.defaultSprite ?? 'sprite',
     currentColor: options.currentColor ?? false,
-    rootAttributes: options.rootAttributes ?? [...DEFAULT_ROOT_ATTRIBUTES],
+    rootAttributes: options.rootAttributes ?? [...defaultRootAttributes],
     embedded: options.embedded ?? false,
     base: options.base == null ? undefined : options.base.endsWith('/') ? options.base : `${options.base}/`,
     relativeUrls: options.relativeUrls ?? false,

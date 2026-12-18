@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { resolveOptions } from '../../src/core/options.ts';
+import { defaultRootAttributes } from '../../src/index.ts';
 
 describe('resolveOptions', () => {
   it('fills all defaults when no options provided', () => {
@@ -49,6 +50,14 @@ describe('resolveOptions', () => {
           'color',
         ]),
       );
+    });
+
+    it('defaults to the exported defaultRootAttributes', () => {
+      expect(resolveOptions().rootAttributes).toEqual(defaultRootAttributes);
+    });
+
+    it('exports defaultRootAttributes frozen, so a caller cannot change the defaults', () => {
+      expect(Object.isFrozen(defaultRootAttributes)).toBe(true);
     });
 
     it('replaces the default list with the user list', () => {
