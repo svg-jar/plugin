@@ -51,7 +51,7 @@ describe('Rolldown integration', () => {
 
     it('passes only the children of the root <svg> to createSvgInline', () => {
       // The fixture's ?unsafe-inline import is with-dimensions.svg, a single circle.
-      expect(findChunk(output).code).toMatch(/createSvgInline\([^)]*, "<circle [^"]*"/);
+      expect(findChunk(output).code).toContain('"<circle cx=\\"12\\" cy=\\"12\\" r=\\"10\\"></circle>"');
     });
 
     it('replaces all sprite placeholders with final sprite URLs', () => {
