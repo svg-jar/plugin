@@ -274,6 +274,38 @@ describe('Rollup integration', () => {
     });
   });
 
+  describe('target override', () => {
+    let targetOutput: RollupOutput;
+
+    beforeAll(async () => {
+      targetOutput = await build({ target: 'ember' }, path.join(FIXTURES_DIR, 'entry-targets.js'));
+    });
+
+    it('uses the ?target runtime for that import and the target option for the rest', () => {
+      const chunk = targetOutput.output.find((o) => o.type === 'chunk');
+      const code = chunk?.type === 'chunk' ? chunk.code : '';
+
+      // Rollup renames the second import of each runtime function
+      expect(code).toContain(`import { createSvg, createSvgInline } from '@svg-jar/plugin/runtime/ember';`);
+      expect(code).toMatch(
+        /import \{ createSvg as \S+, createSvgInline as \S+ \} from '@svg-jar\/plugin\/runtime\/dom';/,
+      );
+    });
+
+    it('exports the asset URL for ?file imports', () => {
+      const chunk = targetOutput.output.find((o) => o.type === 'chunk');
+
+      expect(chunk!.type === 'chunk' && chunk!.code).toMatch(/"\/assets\/simple-[a-f0-9]+\.svg"/);
+    });
+
+    it('adds an SVG imported for two targets to the sprite once', () => {
+      const sprite = targetOutput.output.find((o) => o.type === 'asset' && o.fileName.startsWith('assets/sprite-'));
+      if (sprite?.type !== 'asset' || typeof sprite.source !== 'string') throw new Error('No sprite asset');
+
+      expect(sprite.source.match(/<symbol/g)).toHaveLength(1);
+    });
+  });
+
   describe('currentColor', () => {
     it('applies currentColor when enabled globally', async () => {
       const result = await build({ target: 'dom', currentColor: true });

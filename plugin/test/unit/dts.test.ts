@@ -14,6 +14,10 @@ describe('generateDts', () => {
     }
   });
 
+  it('uses the target of a ?target import in place of the plugin target', () => {
+    expect(generateDts('ember', 'dom')).toBe(generateDts('dom', 'component'));
+  });
+
   it('generates a dom component declaration', () => {
     expect(generateDts('dom', 'component')).toMatchInlineSnapshot(`
       "import type { SvgOptions } from '@svg-jar/plugin/runtime/dom';

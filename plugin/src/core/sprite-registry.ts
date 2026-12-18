@@ -1,6 +1,7 @@
 import type { LosslessEntry } from '@eksml/xml/lossless';
 import type { SvgData } from './types.ts';
 import { hashSvg } from '../svg/parse.ts';
+import { serializeSvg } from '../svg/serialize.ts';
 
 /**
  * A symbol registered in a sprite sheet.
@@ -12,6 +13,10 @@ export interface SpriteSymbol {
   entries: LosslessEntry[];
   /** Metadata from the original SVG. */
   metadata: SvgData;
+}
+
+function isSameSymbol(a: SpriteSymbol, b: SpriteSymbol): boolean {
+  return a.symbolId === b.symbolId && serializeSvg(a.entries) === serializeSvg(b.entries);
 }
 
 /**
@@ -38,7 +43,10 @@ export class SpriteRegistry {
   private embeddedSprites = new Set<string>();
 
   /**
-   * Registers a symbol in a named sprite.
+   * Registers a symbol in a named sprite. An SVG loads once for each query it
+   * is imported with, so a symbol the sprite already has is not added again.
+   * Symbols with the same ID but different content, such as an SVG imported
+   * with and without `?current-color`, are both kept.
    *
    * @param spriteName The sprite to add to (e.g. `"sprite"`, `"nav"`).
    * @param symbol     The symbol to register.
@@ -50,7 +58,9 @@ export class SpriteRegistry {
       symbols = [];
       this.sprites.set(spriteName, symbols);
     }
-    symbols.push(symbol);
+    if (!symbols.some((s) => isSameSymbol(s, symbol))) {
+      symbols.push(symbol);
+    }
     this.symbolToSprite.set(symbol.symbolId, spriteName);
     if (embedded) {
       this.embeddedSprites.add(spriteName);

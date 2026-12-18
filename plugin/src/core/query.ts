@@ -1,3 +1,6 @@
+import { RUNTIME_PATHS } from './constants.ts';
+import type { SvgJarTarget } from './options.ts';
+
 /**
  * Import mode determined by the query string on an SVG import.
  *
@@ -31,6 +34,29 @@ export interface ParsedSvgId {
    * - `undefined` - use the global `currentColor` option
    */
   currentColor: boolean | undefined;
+
+  /** Per-SVG target from `?target=<target>`, or `undefined` to use the global `target` option. */
+  target: SvgJarTarget | undefined;
+}
+
+function isTarget(value: string): value is SvgJarTarget {
+  return Object.hasOwn(RUNTIME_PATHS, value);
+}
+
+/**
+ * Returns the `?target=<target>` value, or `undefined` when there is none.
+ * Throws when the value is not a supported target.
+ */
+function parseTarget(params: URLSearchParams, id: string): SvgJarTarget | undefined {
+  const target = params.get('target');
+  if (target === null) return undefined;
+
+  if (!isTarget(target)) {
+    const targets = Object.keys(RUNTIME_PATHS).join(', ');
+    throw new Error(`Unknown target "${target}" in "${id}". Use one of: ${targets}.`);
+  }
+
+  return target;
 }
 
 /**
@@ -53,6 +79,10 @@ export interface ParsedSvgId {
  * @example
  *   parseSvgId('/project/icon.svg?unsafe-inline&skip-current-color')
  *   // → { filePath: '/project/icon.svg', mode: 'inline', spriteName: undefined, currentColor: false }
+ *
+ * @example
+ *   parseSvgId('/project/icon.svg?target=dom')
+ *   // → { filePath: '/project/icon.svg', mode: 'sprite', spriteName: undefined, currentColor: undefined, target: 'dom' }
  */
 export function parseSvgId(id: string): ParsedSvgId {
   const queryIndex = id.indexOf('?');
@@ -80,7 +110,7 @@ export function parseSvgId(id: string): ParsedSvgId {
     currentColor = false;
   }
 
-  return { filePath, mode, spriteName, currentColor };
+  return { filePath, mode, spriteName, currentColor, target: parseTarget(params, id) };
 }
 
 /**
@@ -98,14 +128,15 @@ export function isSvgId(id: string): boolean {
  *
  * - `'component'` - sprite/inline imports (default export is a component)
  * - `'file'`      - `?file` imports (default export is a URL string)
+ * - a target      - sprite/inline imports with `?target=<target>`
  */
-export type SvgDtsKind = 'component' | 'file';
+export type SvgDtsKind = 'component' | 'file' | SvgJarTarget;
 
-/** Suffix for virtual declaration modules of component-shaped SVG imports. */
-const SVG_DTS_COMPONENT_SUFFIX = '.svg-jar.d.ts';
-
-/** Suffix for virtual declaration modules of `?file` SVG imports. */
-const SVG_DTS_FILE_SUFFIX = '.svg-jar-file.d.ts';
+/**
+ * Matches the suffix of a virtual declaration module ID: `.svg-jar.d.ts`,
+ * `.svg-jar-file.d.ts` or `.svg-jar-<target>.d.ts`.
+ */
+const SVG_DTS_SUFFIX = /\.svg-jar(?:-([a-z-]+))?\.d\.ts$/;
 
 /**
  * Returns true if the importer is a declaration module (`.d.ts`, `.d.mts`,
@@ -122,14 +153,19 @@ export function isDtsImporter(importer: string | undefined): boolean {
  *
  * The ID must end in `.d.ts` so declaration bundlers treat the module as
  * declaration code. The query string is dropped - all component-shaped
- * imports of the same file share one type, so they dedupe naturally.
+ * imports of the same file for the same target share one type, so they
+ * dedupe naturally.
  *
  * @example
  *   makeSvgDtsId('/project/icon.svg', 'component')
  *   // → '/project/icon.svg.svg-jar.d.ts'
+ *
+ * @example
+ *   makeSvgDtsId('/project/icon.svg', 'dom')
+ *   // → '/project/icon.svg.svg-jar-dom.d.ts'
  */
 export function makeSvgDtsId(filePath: string, kind: SvgDtsKind): string {
-  return filePath + (kind === 'file' ? SVG_DTS_FILE_SUFFIX : SVG_DTS_COMPONENT_SUFFIX);
+  return `${filePath}.svg-jar${kind === 'component' ? '' : `-${kind}`}.d.ts`;
 }
 
 /**
@@ -139,7 +175,9 @@ export function makeSvgDtsId(filePath: string, kind: SvgDtsKind): string {
  *          SVG declaration module.
  */
 export function parseSvgDtsId(id: string): SvgDtsKind | null {
-  if (id.endsWith(SVG_DTS_FILE_SUFFIX)) return 'file';
-  if (id.endsWith(SVG_DTS_COMPONENT_SUFFIX)) return 'component';
-  return null;
+  const match = SVG_DTS_SUFFIX.exec(id);
+  if (!match) return null;
+
+  const kind = match[1] ?? 'component';
+  return kind === 'component' || kind === 'file' || isTarget(kind) ? kind : null;
 }

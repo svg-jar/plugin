@@ -92,7 +92,7 @@ export function createTransformHook(
     }
 
     const generated = generateCode({
-      target: state.options.target,
+      target: svgModule.target ?? state.options.target,
       symbolId: svgModule.symbolId,
       viewBox: svgModule.data.viewBox,
       width: svgModule.data.width,

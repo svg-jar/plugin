@@ -1,4 +1,5 @@
 import type { LosslessEntry } from '@eksml/xml/lossless';
+import type { SvgJarTarget } from './options.ts';
 import type { SvgImportMode } from './query.ts';
 
 /**
@@ -46,6 +47,8 @@ export interface SvgModule {
    * - `undefined` - use the global option
    */
   currentColor: boolean | undefined;
+  /** Per-SVG target from `?target=<target>`, or `undefined` to use the global option. */
+  target: SvgJarTarget | undefined;
   /** Parsed SVG metadata and lossless entries. */
   data: SvgData;
   /** Attributes from the root `<svg>` to set on the rendered `<svg>`, or `null` if none. */

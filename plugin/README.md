@@ -188,11 +188,22 @@ These can be combined with any import mode:
 | --------------------- | --------------------------------------------------------------- |
 | `?current-color`      | Replace fill/stroke with `currentColor` (opt-in per SVG)        |
 | `?skip-current-color` | Preserve original colors (opt-out when global option is `true`) |
+| `?target=<target>`    | Use a different [target](#targets) for this import              |
 
 ```ts
 // This icon inherits color from its parent's CSS color property
 import Icon from './icons/icon.svg?current-color';
 ```
+
+`?target` helps when one part of your app needs a different output from the rest. In an Ember app, for example, a helper can use DOM elements:
+
+```ts
+// vite.config.js has svgJar({ target: 'ember' })
+import Icon from './icons/icon.svg'; // Ember component
+import createIcon from './icons/icon.svg?target=dom'; // (options?) => SVGSVGElement
+```
+
+`?file` imports export a URL for every target, so `?target` has no effect on them.
 
 ### Root attributes
 
@@ -404,7 +415,7 @@ Importing from `@svg-jar/plugin/types/<target>` only gives you the types. The `*
 
 ### Custom module declarations
 
-TypeScript can't match two wildcards in a module specifier, so named sprite queries (`?sprite=name`) and combined query params (`?current-color&sprite=icons`) aren't covered by the built-in declarations. Add your own in a `.d.ts` file included by your tsconfig:
+TypeScript can't match two wildcards in a module specifier, so named sprite queries (`?sprite=name`) and combined query params (`?current-color&sprite=icons`) aren't covered by the built-in declarations. For `?target`, only `?target=dom` and `?target=web-component` are, because the other targets need their framework's types. Add your own in a `.d.ts` file included by your tsconfig:
 
 ```ts
 // svg.d.ts (Ember example)

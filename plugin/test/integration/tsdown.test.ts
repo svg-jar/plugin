@@ -1,7 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execa } from 'execa';
+import { build } from 'tsdown';
 import { describe, it, expect, beforeAll } from 'vitest';
+import { SvgJarPlugin } from '../../src/index.ts';
 
 const PLUGIN_DIR = path.resolve(import.meta.dirname, '..', '..');
 const PROJECT_DIR = path.resolve(PLUGIN_DIR, '..', 'test-projects', 'tsdown', 'internal-package');
@@ -79,5 +81,25 @@ describe('tsdown integration (internal-package example)', () => {
       expect(dts).not.toMatch(/from\s+["'][^"']*\.js["']/);
       expect(dts).not.toContain('__SVG_JAR_SPRITE__');
     });
+  });
+});
+
+describe('tsdown ?target declarations', () => {
+  it('declares each import with the type of its target', async () => {
+    const [bundle] = await build({
+      config: false,
+      entry: path.resolve(import.meta.dirname, '..', '_fixtures', 'entry-dts.ts'),
+      dts: true,
+      write: false,
+      clean: false, // tsdown empties dist/ by default, even with write: false
+      logLevel: 'silent',
+      plugins: [SvgJarPlugin.rolldown({ target: 'ember' })],
+    });
+    const dts = bundle.chunks.find((c) => c.fileName.endsWith('.d.mts'));
+    if (dts?.type !== 'chunk') throw new Error('No declaration file in output');
+
+    expect(dts.code).toContain('declare const Component: ComponentLike<');
+    expect(dts.code).toContain('declare const component: (options?: SvgOptions) => SVGSVGElement;');
+    expect(dts.code).toContain('export { Component as Icon, component as createIcon };');
   });
 });
